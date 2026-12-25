@@ -1,0 +1,82 @@
+// 玩家：換道、跳、滑。位置固定在 z=0，只有 x、y 會動。
+import * as THREE from "three";
+import { CHARS, LANES, LANE_COUNT, TUNING } from "../tuning";
+import type { SignArt } from "../art/signs";
+import { Rig } from "../art/characters";
+
+export type Action = "left" | "right" | "jump" | "slide";
+export class Player {
+  readonly root = new THREE.Group();
+  id = "boy";
+  lane = 1; x: number = LANES[1]; y = 0;
+  jumpT = -1; slideT = -1; // <0 = 沒在做
+  lastLane = 1; leftAt = -9; // 剛離開哪一道、什麼時候（算「閃過」用）
+  invincible = 0; stumbleT = 0; giant = 0; // giant 0~1 變身程度
+  fly: { t: number; vx: number; spin: number } | null = null;
+  private fromX = 0; private moveT = 1;
+  private buffered: { a: Action; t: number } | null = null;
+  private rigs = new Map<string, Rig>();
+  private readonly green: Rig;
+  private time = 0;
+  constructor(private readonly art: SignArt) { this.green = new Rig("greenman", art); this.green.root.visible = false; this.root.add(this.green.root); this.setChar("boy"); }
+  get stat() { return CHARS[this.id]; }
+  get rig(): Rig { return this.rigs.get(this.id)!; }
+  setChar(id: string): void {
+    this.id = CHARS[id] ? id : "boy";
+    if (!this.rigs.has(this.id)) { const r = new Rig(this.id, this.art); this.rigs.set(this.id, r); this.root.add(r.root); }
+    for (const [k, r] of this.rigs) r.root.visible = k === this.id;
+  }
+  reset(): void {
+    this.lane = this.lastLane = 1; this.x = LANES[1]; this.y = 0; this.moveT = 1; this.jumpT = this.slideT = -1; this.fly = null; this.invincible = 0; this.stumbleT = 0; this.giant = 0; this.buffered = null;
+    this.rig.root.rotation.set(0, 0, 0); this.rig.root.position.set(0, 0, 0);
+  }
+  get clock(): number { return this.time; }
+  get airborne(): boolean { return this.jumpT >= 0; }
+  get sliding(): boolean { return this.slideT >= 0; }
+  // 回傳實際發生的動作（給音效用）；做不到就先記著，落地馬上做
+  act(a: Action): Action | null {
+    if (this.fly) return null;
+    if (a === "left" || a === "right") {
+      const n = this.lane + (a === "left" ? -1 : 1);
+      if (n < 0 || n >= LANE_COUNT) return null;
+      this.lastLane = this.lane; this.leftAt = this.time; this.lane = n; this.fromX = this.x; this.moveT = 0; return a;
+    }
+    if (a === "jump") {
+      if (!this.stat.canJump) return null;
+      if (this.airborne) { this.buffered = { a, t: TUNING.inputBuffer }; return null; }
+      this.slideT = -1; this.jumpT = 0; return a;
+    }
+    if (!this.stat.canSlide) return null;
+    if (this.airborne) { this.jumpT = Math.max(this.jumpT, TUNING.jumpTime * 0.72); this.buffered = { a, t: 0.4 }; return null; } // 空中按滑＝快速落地
+    this.slideT = 0; return a;
+  }
+  walkTo(lane: number): void { if (lane === this.lane) return; this.lane = lane; this.fromX = this.x; this.moveT = 0; }
+  bounceBack(): void { this.lane = this.lastLane; this.fromX = this.x; this.moveT = 0; this.leftAt = -9; }
+  launch(dir: number): void { this.fly = { t: 0, vx: dir, spin: 7 + Math.random() * 5 }; this.jumpT = this.slideT = -1; }
+
+  update(dt: number, speed: number, running: boolean): Action | null {
+    this.time += dt;
+    let done: Action | null = null;
+    this.invincible = Math.max(0, this.invincible - dt); this.stumbleT = Math.max(0, this.stumbleT - dt);
+    if (this.buffered) { this.buffered.t -= dt; if (this.buffered.t <= 0) this.buffered = null; else if (!this.airborne && running) { const a = this.buffered.a; this.buffered = null; done = this.act(a); } }
+    if (this.moveT < 1) { this.moveT = Math.min(1, this.moveT + dt / TUNING.laneTime); const k = 1 - (1 - this.moveT) ** 2.2; this.x = this.fromX + (LANES[this.lane] - this.fromX) * k; } else this.x = LANES[this.lane];
+    if (this.jumpT >= 0) { this.jumpT += dt; const u = this.jumpT / TUNING.jumpTime; if (u >= 1) { this.jumpT = -1; this.y = 0; } else this.y = 4 * TUNING.jumpHeight * this.stat.jump * u * (1 - u); } else this.y = 0;
+    if (this.slideT >= 0) { this.slideT += dt; if (this.slideT > TUNING.slideTime) this.slideT = -1; }
+
+    const rig = this.rig, r = rig.root, g = this.green.root;
+    const lean = this.moveT < 1 ? (this.fromX - LANES[this.lane]) * 0.16 * Math.sin(this.moveT * Math.PI) : 0;
+    this.root.position.set(this.x, 0, 0);
+    if (this.fly) { // 被撞飛：往鏡頭翻滾
+      const f = this.fly; f.t += dt; const u = f.t; r.position.set(f.vx * u * 2.4, Math.max(0, 8.5 * u - 8.2 * u * u) + 0.1, 2.2 * u); r.rotation.set(f.spin * u * 0.8, f.spin * u * 0.5, f.spin * u * 0.35); rig.pose("fly", dt, 10);
+      if (r.position.y <= 0.1 && u > 0.5) { r.rotation.set(-Math.PI / 2, 0.4, 0); r.position.y = 0.2; }
+    } else {
+      r.position.set(0, this.y, 0); r.rotation.set(this.stumbleT > 0 ? -Math.sin((this.stumbleT / TUNING.stumbleTime) * Math.PI) * 0.75 : 0, 0, lean);
+      rig.pose(!running ? "idle" : this.airborne ? "jump" : this.sliding ? "slide" : "run", dt, speed);
+    }
+    r.scale.setScalar(this.stat.size * (1 + this.giant * 0.4));
+    const big = this.giant > 0.02; g.visible = big; r.visible = !big && !(this.invincible > 0 && !this.fly && Math.floor(this.time * 14) % 2 === 0);
+    if (big) { g.scale.setScalar(1 + (TUNING.fever.scale - 1) * this.giant); g.position.y = this.y; g.rotation.z = lean; this.green.pose(running ? (this.airborne ? "jump" : "run") : "idle", dt, speed * 0.55); }
+    return done;
+  }
+  showcase(dt: number, wave: boolean): void { this.root.position.set(this.x, 0, 0); this.rig.root.visible = true; this.green.root.visible = false; this.rig.pose(wave ? "wave" : "idle", dt, 0); }
+}
