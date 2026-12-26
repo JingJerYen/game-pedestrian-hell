@@ -79,7 +79,7 @@ export const TUNING = {
   fever: { need: 100, start: 35, coin: 0.55, near: 2.5, boss: 10, bless: 8, stumble: 6, time: 7.5, scale: 2.0, speed: 1.35, camUp: 2.3, camBack: 2.4 },
   boba: { time: 3.2, speed: 1.7 }, // 珍奶衝刺
   // ── 道具 ──
-  pickupEvery: 255, charmShare: 0.51, // 保命的（平安符、線香）：平均幾公尺一個、平安符佔幾成
+  pickupEvery: 300, charmShare: 0.6, // 保命的（平安符、線香）：平均幾公尺一個、平安符佔幾成
   powerEvery: 680, // 威力大的（珍奶、相機輪流出現）：平均幾公尺一個，大約一分鐘。覺得太簡單就調大
   autoCam: { time: 7, range: 17 }, // 檢舉達人：幾秒、自動拍幾公尺內的
   teach: { time: 2.6, slow: 0.05 }, // 第一次拿到某種道具：停幾秒讓人看說明、這段時間世界剩幾成速度
