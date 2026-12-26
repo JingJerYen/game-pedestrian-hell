@@ -11,10 +11,11 @@ const SKIN = 0xffcfa3, WOOD = 0xc98f5e, STEEL = 0xcfd6da, CEMENT = 0xb9b2a6;
 const R = (a: number, b: number): number => a + Math.random() * (b - a);
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 // 站著的人（臉朝 +z）
-export function person(s: Sculpt, x: number, z: number, o: { shirt: number; pants: number; hat?: number; h?: number; arms?: "up" | "push" | "down" }): void {
+export function person(s: Sculpt, x: number, z: number, o: { shirt: number; pants: number; hat?: number; h?: number; arms?: "up" | "push" | "down"; lite?: boolean }): void {
+  const seg = o.lite ? 6 : 10;
   s.at(x, 0, z, () => {
     for (const m of [-1, 1]) s.box(m * 0.12, 0, 0, 0.18, 0.62, 0.2, o.pants); s.box(0, 0.58, 0, 0.5, 0.62, 0.32, o.shirt, { taper: [0.86, 0.9] });
-    s.ball(0, 1.46, 0, 0.26, 0.26, 0.25, SKIN, { seg: 10 }); s.ball(0, 1.52, -0.03, 0.29, 0.26, 0.28, o.hat ?? 0x2b2230, { yMin: 0, seg: 10 }); if (o.hat) s.cyl(0, 1.52, 0.02, 0.38, 0.04, o.hat, { seg: 12 });
+    s.ball(0, 1.46, 0, 0.26, 0.26, 0.25, SKIN, { seg }); s.ball(0, 1.52, -0.03, 0.29, 0.26, 0.28, o.hat ?? 0x2b2230, { yMin: 0, seg }); if (o.hat) s.cyl(0, 1.52, 0.02, 0.38, 0.04, o.hat, { seg: seg + 2 });
     for (const m of [-1, 1]) { s.ball(m * 0.1, 1.46, 0.23, 0.03, 0.045, 0.02, DARK, { seg: 6, ink: 0 }); s.at(m * 0.3, 1.14, 0, () => s.box(0, -0.5, 0, 0.13, 0.52, 0.14, o.shirt), 0, o.arms === "push" ? -1.2 : 0, o.arms === "up" ? m * 2.6 : m * 0.12); }
   }, 0, 0, 0, o.h ?? 1);
 }
@@ -90,5 +91,5 @@ export const BLACKOUT = {
 export const TRASH = {
   low: [(s) => { bag(s, 0x3aa0e0); s.at(-0.58, 0, 0.1, () => bag(s, 0xff8fb8), 0.6, 0, 0, 0.82); s.at(0.58, 0, -0.06, () => bag(s, 0x17904d), 1.2, 0, 0, 0.86); }] as Prop[],
   high: [(s, a) => { poles(s, 2.2, 0x17904d); cloth(s, a, "noTrash", 0.66, 1); }] as Prop[],
-  block: [(s, a) => { for (let i = 0; i < 9; i++) s.at(R(-0.5, 0.5), i < 5 ? 0 : 0.6 + (i - 5) * 0.16, R(-0.3, 0.3), () => bag(s, pick([0x3aa0e0, 0xff8fb8, 0x17904d, 0x2a2633, 0xffd23f])), i, 0, R(-0.4, 0.4), R(0.9, 1.2)); s.at(0.3, 1.0, 0.36, () => s.box(0, 0, 0, 0.7, 0.5, 0.05, 0x17904d, { faces: { pz: a.misc.recycle } }), 0.1, 0, 0.12); }] as Prop[],
+  block: [(s, a) => { for (let i = 0; i < 9; i++) s.at(R(-0.5, 0.5), i < 5 ? 0 : 0.6 + (i - 5) * 0.16, R(-0.3, 0.3), () => bag(s, pick([0x3aa0e0, 0xff8fb8, 0x17904d, 0x2a2633, 0xffd23f]), i > 5), i, 0, R(-0.4, 0.4), R(0.9, 1.2)); s.at(0.3, 1.0, 0.36, () => s.box(0, 0, 0, 0.7, 0.5, 0.05, 0x17904d, { faces: { pz: a.misc.recycle } }), 0.1, 0, 0.12); }] as Prop[],
 };

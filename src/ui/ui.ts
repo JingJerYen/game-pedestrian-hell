@@ -59,7 +59,16 @@ export class Ui {
   splash(): void { this.replay("splash", "go"); }
   private drawDrops(): void { // 螢幕上的水花：只畫一次，之後用 CSS 往下流
     const cv = $<HTMLCanvasElement>("splash"), c = cv.getContext("2d")!; let q = 11; const r = (): number => ((q = (q * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 26; i++) { const side = r() < 0.5 ? 0 : 1, x = (side ? 0.62 + r() * 0.38 : r() * 0.38) * cv.width, y = r() * 0.8 * cv.height, s = 10 + r() * 44; for (const [k, col] of [[7, "#1c1420"], [0, "#cbbd8c"]] as const) { c.fillStyle = col; c.beginPath(); c.arc(x, y, s + k, 0, 7); c.fill(); c.beginPath(); c.roundRect(x - s * 0.34 - k, y, s * 0.68 + k * 2, s * (1.6 + (i % 4) * 0.6) + k, s * 0.34 + k); c.fill(); } c.fillStyle = "#fffdf0"; c.beginPath(); c.arc(x - s * 0.34, y - s * 0.3, s * 0.2, 0, 7); c.fill(); }
+    for (let i = 0; i < 19; i++) {
+      const side = i % 2, x = (side ? 0.66 + r() * 0.36 : r() * 0.34 - 0.02) * cv.width, y = (r() * 0.86 - 0.02) * cv.height, s = 18 + r() * r() * 92, n = 9 + Math.floor(r() * 4), rad = Array.from({ length: n }, (_, k) => s * (k % 2 ? 0.62 + r() * 0.2 : 0.95 + r() * 0.55));
+      const drips = Array.from({ length: s > 40 ? 3 : 1 }, () => [x + (r() - 0.5) * s, s * (0.08 + r() * 0.07), s * (1.2 + r() * 1.3)]), dots = Array.from({ length: 5 }, () => { const t = r() * 6.28, d = s * (1.5 + r() * 0.8); return [x + Math.cos(t) * d, y + Math.sin(t) * d, s * (0.06 + r() * 0.12)]; });
+      const at = (k: number, e: number): [number, number] => { const t = (k / n) * Math.PI * 2, d = rad[k % n] + e; return [x + Math.cos(t) * d, y + Math.sin(t) * d]; };
+      for (const [e, col] of [[7, "#1c1420"], [0, "#cbbd8c"]] as const) { // 先描邊、再上色
+        c.fillStyle = col; c.beginPath(); for (let k = 0; k <= n; k++) { const [ax, ay] = at(k, e), [bx, by] = at(k + 1, e); if (!k) c.moveTo((ax + bx) / 2, (ay + by) / 2); else c.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2); } c.fill();
+        for (const [dx, w, l] of drips) { c.beginPath(); c.roundRect(dx - w - e, y, (w + e) * 2, l + e, w + e); c.fill(); } for (const [dx, dy, w] of dots) { c.beginPath(); c.arc(dx, dy, w + e * 0.8, 0, 7); c.fill(); }
+      }
+      c.fillStyle = "#efe6c4"; c.beginPath(); c.ellipse(x - s * 0.24, y - s * 0.3, s * 0.24, s * 0.11, -0.6, 0, 7); c.fill();
+    }
   }
   muted(m: boolean): void { on($("sound"), "off", m); }
   shareLabel(t: string): void { $("v-share").textContent = t; }

@@ -77,6 +77,7 @@ export class World {
   }
   private courtAt(course: Course, dist: number): number { return course.segments.find((q) => q.start + q.len > dist)?.court ?? course.from; }
   // 畫後照鏡時只留身後的街景，省一半的力氣
-  behindOnly(on: boolean): void { for (const s of this.slots) s.root.visible = !!s.seg && (!on || s.root.position.z > -2); for (const t of this.traffic) t.p.a.visible = t.p.b.visible = !on || t.z > -4; }
+  behindOnly(on: boolean): void { for (const s of this.slots) s.root.visible = !!s.seg && (on ? s.root.position.z > -2 : s.root.position.z - s.seg.len < 9); // 沒在照鏡子時，整段都在鏡頭後面的也不用畫
+    for (const t of this.traffic) t.p.a.visible = t.p.b.visible = !on || t.z > -4; }
   reset(): void { for (const s of this.slots) { s.seg = null; s.root.visible = false; } this.gateD = -999; this.gateIdx = -1; }
 }

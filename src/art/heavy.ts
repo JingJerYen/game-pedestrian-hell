@@ -108,4 +108,5 @@ export function garbageTruck(s: Sculpt, art: SignArt): void {
   s.at(0, 0, b - 0.02, () => s.panel(0, 2.98, 0.16, 2.0, 0.44, art.misc.noTrash, { glow: 1, ink: 0.8 }), Math.PI); void tail;
 }
 // 垃圾袋：魔王丟過來的，也是你要丟回去的
-export function bag(s: Sculpt, c = 0x3aa0e0): void { s.ball(0, 0.34, 0, 0.44, 0.36, 0.42, c, { seg: 10 }); s.cyl(0, 0.62, 0, 0.12, 0.2, c, { r2: 0.05, seg: 7 }); for (const m of [-1, 1]) s.at(m * 0.1, 0.8, 0, () => s.box(0, 0, 0, 0.1, 0.24, 0.05, c), 0, 0, -m * 0.7); }
+// lite：路邊當佈景的，面數少一半
+export function bag(s: Sculpt, c = 0x3aa0e0, lite = false): void { s.ball(0, 0.34, 0, 0.44, 0.36, 0.42, c, { seg: lite ? 6 : 10 }); s.cyl(0, 0.62, 0, 0.12, 0.2, c, { r2: 0.05, seg: lite ? 4 : 7 }); for (const m of [-1, 1]) s.at(m * 0.1, 0.8, 0, () => s.box(0, 0, 0, 0.1, 0.24, 0.05, c), 0, 0, -m * 0.7); }

@@ -55,12 +55,12 @@ export class Synth {
   ui(): void { this.tone(660, 0.06, { v: 0.1 }); this.tone(990, 0.08, { v: 0.1, at: this.now + 0.05 }); }
   revive(): void { [0, 3, 7, 10, 12].forEach((s, i) => this.tone(294 * 2 ** (s / 12), 0.3, { type: "triangle", v: 0.2, at: this.now + i * 0.07 })); }
   // ── 第二趟 ──
-  bell(): void { this.tone(1865, 0.26, { type: "sine", v: 0.1 }); this.tone(2489, 0.2, { type: "sine", v: 0.06, at: this.now + 0.16 }); } // 平交道的噹噹
+  bell(): void { this.tone(1865, 0.26, { type: "sine", v: 0.17 }); this.tone(2489, 0.2, { type: "sine", v: 0.1, at: this.now + 0.16 }); } // 平交道的噹噹
   trainHorn(): void { for (const f of [311, 370, 466]) this.tone(f, 1.1, { type: "sawtooth", v: 0.07, a: 0.06 }); }
   private rumbleAt = 0;
   rumble(): void { if (this.now < this.rumbleAt) return; this.rumbleAt = this.now + 0.13; this.noise(0.2, 130, { v: 0.7, type: "lowpass" }); this.tone(74, 0.09, { type: "sine", v: 0.3 }); }
   cracker(): void { this.noise(0.05, 2600 + Math.random() * 2600, { v: 0.34 }); }
-  wind(): void { this.noise(1.7, 380, { v: 0.5, to: 1500, q: 2.4 }); this.noise(1.4, 900, { v: 0.22, to: 2600, q: 5, at: this.now + 0.3 }); }
+  wind(): void { this.noise(1.7, 380, { v: 1.0, to: 1500, q: 2.4 }); this.noise(1.4, 900, { v: 0.45, to: 2600, q: 5, at: this.now + 0.3 }); }
   splash(): void { this.noise(0.5, 1500, { v: 0.5, to: 380 }); this.noise(0.24, 4200, { v: 0.2, at: this.now + 0.08 }); }
   zap(): void { this.noise(0.24, 5200, { v: 0.3, to: 900, q: 3 }); this.tone(96, 0.4, { type: "sawtooth", v: 0.1 }); }
   toss(): void { this.noise(0.18, 900, { v: 0.3, to: 2200 }); this.noise(0.26, 260, { v: 0.9, type: "lowpass", at: this.now + 0.36 }); [0, 4, 7, 12].forEach((s, i) => this.tone(659 * 2 ** (s / 12), 0.13, { v: 0.1, at: this.now + 0.4 + i * 0.06 })); }

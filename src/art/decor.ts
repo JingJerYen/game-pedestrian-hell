@@ -21,7 +21,7 @@ function line(s: Sculpt, z: number, y: number, sag: number, n: number, hang: (x:
   for (let i = 0; i < 8; i++) { const u = i / 8, v = (i + 1) / 8, x0 = a + w * u, x1 = a + w * v; s.face([x0, at(u) - 0.03, z], [x1, at(v) - 0.03, z], [x1, at(v) + 0.03, z], [x0, at(u) + 0.03, z], DARK); }
   for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; hang(a + w * u, at(u), i); }
 }
-const folk = (s: Sculpt, x: number, z: number, ry: number, kid = false): void => { s.at(x, 0, z, () => person(s, 0, 0, { shirt: pick([0xff8fb8, 0x3a6ec2, 0xffd23f, 0x2fa38f, 0xffffff]), pants: pick([0x3b3f55, 0x24468f, 0x4a3a6a]), hat: kid ? 0xffd21f : undefined, h: kid ? 0.7 : 1, arms: pick(["up", "down", "push"] as const) }), ry); };
+const folk = (s: Sculpt, x: number, z: number, ry: number, kid = false): void => { s.at(x, 0, z, () => person(s, 0, 0, { shirt: pick([0xff8fb8, 0x3a6ec2, 0xffd23f, 0x2fa38f, 0xffffff]), pants: pick([0x3b3f55, 0x24468f, 0x4a3a6a]), hat: kid ? 0xffd21f : undefined, h: kid ? 0.7 : 1, arms: pick(["up", "down", "push"] as const), lite: true }), ry); };
 const post = (s: Sculpt, x: number, z: number, h: number, c = 0x8a6a45): void => { s.cyl(x, 0, z, 0.05, h, c, { seg: 5, ink: 0.8 }); };
 
 const DRAW: Record<DecorKey, (s: Sculpt, a: SignArt, k: number) => void> = {
@@ -38,7 +38,7 @@ const DRAW: Record<DecorKey, (s: Sculpt, a: SignArt, k: number) => void> = {
     line(s, -14, 8.0, 0.9, 11, (x, y) => s.ball(x, y - 0.24, -14, 0.17, 0.2, 0.17, 0xfff3b0, { glow: 1, seg: 7 }));
   },
   fair(s, a) {
-    for (const z of [-3, -12, -21]) line(s, z, 8.1, 1.1, 9, (x, y, i) => { s.ball(x, y - 0.5, z, 0.34, 0.4, 0.34, i % 3 ? 0xe4322b : 0xffb000, { glow: 1, seg: 9 }); s.box(x, y - 1.2, z, 0.08, 0.34, 0.08, 0xffc53a, { ink: 0.5 }); });
+    for (const z of [-3, -12, -21]) line(s, z, 8.1, 1.1, 9, (x, y, i) => { s.ball(x, y - 0.5, z, 0.34, 0.4, 0.34, i % 3 ? 0xe4322b : 0xffb000, { glow: 1, seg: 7 }); s.box(x, y - 1.2, z, 0.08, 0.34, 0.08, 0xffc53a, { ink: 0.5 }); });
     each(2, [4.6, 5.4], (z) => { for (const x of [ROAD.left + 0.02, ROAD.oppRight + 0.2]) { post(s, x, z, 3.4, 0xb51a22); s.box(x + 0.32, 2.3, z, 0.62, 0.86, 0.04, 0xffcf3f, { faces: { pz: a.misc.ling, nz: a.misc.ling }, ink: 1 }); } });
     each(1, [1.8, 3], (z) => folk(s, LX, z, Math.PI / 2)); each(1.5, [1.8, 3], (z) => folk(s, RX, z, -Math.PI / 2));
     for (let i = 0; i < 130; i++) { const x = R(ROAD.left + 0.2, 7.6), z = -R(0, CHUNK), q = R(0.05, 0.13), t = R(0, 3); const p = (u: number): [number, number, number] => [x + Math.cos(t + u) * q, 0.014, z - Math.sin(t + u) * q]; s.face(p(0), p(1.4), p(3.1), p(4.6), i % 6 ? 0xd3262c : 0xffcf3f); } // 滿地炮屑
@@ -63,7 +63,7 @@ const DRAW: Record<DecorKey, (s: Sculpt, a: SignArt, k: number) => void> = {
     for (const z of [-10, -24]) { post(s, ROAD.left + 0.08, z, 2.2); s.box(ROAD.left + 0.08, 1.2, z + 0.06, 0.9, 0.7, 0.04, 0xffffff, { faces: { pz: a.misc.outage } }); }
   },
   trash(s, a) {
-    each(0.6, [0.9, 1.5], (z) => { for (const x of [ROAD.left - 0.35, RX, RX - 0.7]) s.at(x + R(-0.2, 0.2), 0, z, () => bag(s, pick([0x3aa0e0, 0xff8fb8, 0x17904d, 0x2a2633, 0xffd23f])), R(0, 6), 0, 0, R(0.8, 1.4)); if (Math.random() < 0.4) s.at(RX, 0.6, z, () => bag(s, 0x3aa0e0), 0, 0.2, 0.2); });
+    each(0.6, [1.0, 1.7], (z) => { for (const x of [ROAD.left - 0.35, RX, RX - 0.7]) s.at(x + R(-0.2, 0.2), 0, z, () => bag(s, pick([0x3aa0e0, 0xff8fb8, 0x17904d, 0x2a2633, 0xffd23f]), true), R(0, 6), 0, 0, R(0.8, 1.4)); if (Math.random() < 0.4) s.at(RX, 0.6, z, () => bag(s, 0x3aa0e0, true), 0, 0.2, 0.2); });
     for (const z of [-7, -21]) { post(s, ROAD.oppRight - 0.1, z, 2.8); s.box(ROAD.oppRight - 0.1, 1.8, z + 0.06, 2.0, 0.5, 0.05, 0xffffff, { faces: { pz: a.misc.noTrash }, glow: 1 }); } s.at(RX, 0, -14, () => LOW[4](s, a), 0.6);
   },
 };
