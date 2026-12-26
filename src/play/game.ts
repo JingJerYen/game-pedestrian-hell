@@ -122,7 +122,7 @@ export class Game {
 
   update(raw: number): void {
     if (this.state === "paused" || this.state === "verdict" || this.state === "ending") { if (this.state === "ending") { this.player.showcase(raw, true); this.world.update(this.course, this.dist, raw, 0); this.fx.update(raw, 0, this.player.x); } if (this.state === "verdict") this.fx.update(raw, 0, this.player.x); return; }
-    this.slow += (1 - this.slow) * (1 - Math.exp(-raw * (this.state === "hit" ? 2.4 : 1.6))); const dt = raw * this.slow; this.time += dt; this.zoom = Math.max(0, this.zoom - raw * 2.2);
+    this.slow += (1 - this.slow) * (1 - Math.exp(-raw * (this.state === "hit" ? 2.4 : T.slowmo.recover))); const dt = raw * this.slow; this.time += dt; this.zoom = Math.max(0, this.zoom - raw * 2.2);
     if (this.state === "title") { this.player.showcase(dt, Math.floor(this.time / 4) % 2 === 0); this.world.update(this.course, 0, dt, 0); this.hz.update(0, dt, () => {}); this.fx.update(dt, 0, 0); return; }
     const p = this.player, running = this.state === "run"; this.runT += dt;
     // 速度：起跑加速、絆倒後恢復、衝刺倍率
@@ -131,7 +131,7 @@ export class Game {
     // 生成
     const sp = this.course.spawns, base = this.speedAt(this.court); while (sp.length && sp[0].d < this.dist + (sp[0].t === "move" ? 62 : T.viewDistance)) { const q = sp.shift()!; if (q.t === "gust") this.el.add(q.d, q.dir); else this.hz.spawn(q, base); }
     this.world.update(this.course, this.dist, dt, this.speed); this.hz.update(this.dist, dt, (h) => { if (h.death === "train") this.snd.trainHorn(); else if (h.death !== "parade" && h.death !== "boat") this.snd.horn(h.death === "bus", h.death === "scooter" || h.death === "rear"); });
-    const did = p.update(dt, this.speed, running || this.state === "arrive"); if (did === "jump") this.snd.jump(); else if (did === "slide") this.snd.slide(); this.fx.update(dt, this.speed, p.x);
+    const did = p.update(dt, this.speed, running || this.state === "arrive", running ? raw : dt); if (did === "jump") this.snd.jump(); else if (did === "slide") this.snd.slide(); this.fx.update(dt, this.speed, p.x);
     p.giant += ((this.fever > 0 ? 1 : 0) - p.giant) * (1 - Math.exp(-dt * 9));
     // 計時器
     this.missT = Math.max(0, this.missT - dt); this.shots = Math.min(T.report.shots, this.shots + dt / T.report.recharge); this.coinT -= dt; if (this.coinT <= 0) this.coinRun = 0; this.comboT -= dt; if (this.comboT <= 0) this.combo = 0;
@@ -188,7 +188,7 @@ export class Game {
       if (!h.passed && this.dist > h.d0 + (h.k === 0 ? h.hl : 0)) {
         h.passed = true; const dodge = h.lanes.includes(p.lastLane) && !h.lanes.includes(p.lane) && this.nowSince(p.leftAt) < 0.55;
         if (h.model === "sedan" && h.lanes.includes(p.lane) && p.sliding) { this.addCombo(2); this.addScore(T.sedanBless); this.addMeter(T.fever.bless); this.snd.item(); this.snd.gong(); this.ui.pop(ELEMENTS.bless, 0.5, 0.36, "good"); this.fx.burst(p.x, 0.8, 0, SPARK, 20, 6, 0.22); }
-        else if (h.death && dodge) { this.nears++; this.addCombo(1); this.addScore(T.score.near); this.addMeter(T.fever.near); this.snd.near(); this.pop(pick(NEAR), p.x, 2.6, 0, "near"); this.slow = Math.min(this.slow, 0.55); this.fx.shake = Math.max(this.fx.shake, 0.3); }
+        else if (h.death && dodge) { this.nears++; this.addCombo(1); this.addScore(T.score.near); this.addMeter(T.fever.near); this.snd.near(); this.pop(pick(NEAR), p.x, 2.6, 0, "near"); this.slow = Math.min(this.slow, T.slowmo.near); this.fx.shake = Math.max(this.fx.shake, 0.3); }
         else if (!h.death && h.lanes.includes(p.lane) && dx < 0.8) { this.addCombo(1); this.addScore(8); }
       }
     }

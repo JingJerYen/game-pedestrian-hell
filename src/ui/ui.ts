@@ -17,7 +17,7 @@ export class Ui {
   bind(h: { start(): void; again(): void; home(): void; share(): void; resume(): void; pause(): void; report(): void; fever(): void; mute(): void; charChanged(id: string): void; loop(): void; tap(): void }): void {
     const click = (id: string, f: () => void): void => $(id).addEventListener("click", () => { h.tap(); f(); $(id).blur(); });
     click("go", h.start); click("v-again", h.again); click("v-home", h.home); click("v-share", h.share); click("p-go", h.resume); click("p-home", h.home); click("btn-pause", h.pause); click("sound", h.mute); click("e-go", h.loop);
-    $("btn-report").addEventListener("pointerdown", (e) => { e.preventDefault(); h.report(); }); $("btn-fever").addEventListener("pointerdown", (e) => { e.preventDefault(); h.fever(); });
+    // 檢舉鈕和小綠人鈕歸 input.ts 管：手指可能是要從那裡開始滑
     const ch = (d: number): void => { this.char = this.ids[(this.ids.indexOf(this.char) + d + this.ids.length) % this.ids.length]; this.menu(); h.charChanged(this.char); }; click("c-prev", () => ch(-1)); click("c-next", () => ch(1));
     const fr = (d: number): void => { this.from = (this.from + d + this.maxCourt + 1) % (this.maxCourt + 1); this.menu(); }; click("f-prev", () => fr(-1)); click("f-next", () => fr(1));
   }

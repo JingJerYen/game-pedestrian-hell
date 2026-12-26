@@ -27,6 +27,8 @@ export class Library {
   readonly models = {} as Record<ModelKey, THREE.BufferGeometry[]>;
   streets: Record<"left" | "right", { mortal: THREE.BufferGeometry[]; hell: THREE.BufferGeometry[] }> = { left: { mortal: [], hell: [] }, right: { mortal: [], hell: [] } };
   crossings: Record<"mortal" | "hell", THREE.BufferGeometry> = {} as never;
+  // 全部幾何，開機時先送進顯示卡用
+  all(): THREE.BufferGeometry[] { const S = this.streets; return [...Object.values(this.models).flat(), ...S.left.mortal, ...S.left.hell, ...S.right.mortal, ...S.right.hell, ...Object.values(this.crossings), this.railway, ...Object.values(this.decor).flat(), ...this.gates]; }
   gates: THREE.BufferGeometry[] = [];
   railway!: THREE.BufferGeometry;
   decor = {} as Record<DecorKey, THREE.BufferGeometry[]>;

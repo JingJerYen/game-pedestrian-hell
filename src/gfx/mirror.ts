@@ -27,6 +27,7 @@ export class Mirror {
     });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), mat); this.scene.add(this.mesh);
   }
+  get stage(): [THREE.Scene, THREE.Camera] { return [this.scene, this.ortho]; } // 熱身用
   get on(): boolean { return this.show > 0.01; }
   // before/after：畫鏡子前後，把用不到的東西先藏起來再放回去
   draw(r: THREE.WebGLRenderer, scene: THREE.Scene, dt: number, want: boolean, x: number, before: () => void, after: () => void): void {

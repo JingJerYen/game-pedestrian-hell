@@ -214,11 +214,15 @@ export class Sculpt {
 
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
+    const n = this.pos.length / 3, nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), fx = new Uint16Array(n * 4); // 用夠用的精度存：每個頂點 60 → 32 bytes，手機讀得快、也省記憶體
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { nor[i * 4 + k] = Math.round(this.nor[i * 3 + k] * 127); col[i * 4 + k] = Math.round(Math.max(0, Math.min(1, this.col[i * 3 + k])) * 255); }
+    for (let i = 0; i < fx.length; i++) fx[i] = THREE.DataUtils.toHalfFloat(this.fx[i]);
+    const inside = this.uvs.every((u) => u >= 0 && u <= 1);
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uvs, 2));
-    g.setAttribute("fx", new THREE.Float32BufferAttribute(this.fx, 4));
+    g.setAttribute("normal", new THREE.BufferAttribute(nor, 4, true));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 4, true));
+    g.setAttribute("uv", inside ? new THREE.BufferAttribute(Uint16Array.from(this.uvs, (u) => Math.round(u * 65535)), 2, true) : new THREE.Float32BufferAttribute(this.uvs, 2));
+    g.setAttribute("fx", new THREE.Float16BufferAttribute(fx, 4));
     return g;
   }
 }

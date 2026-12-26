@@ -5,9 +5,11 @@ import { Music } from "./audio/music";
 import { Synth } from "./audio/synth";
 import { loadFonts } from "./gfx/fonts";
 import { Mirror } from "./gfx/mirror";
+import { Pace } from "./gfx/pace";
 import { updatePalette } from "./gfx/palettes";
 import { Sky } from "./gfx/sky";
 import { U } from "./gfx/toon";
+import { warm } from "./gfx/warm";
 import { Fx } from "./play/fx";
 import { Game } from "./play/game";
 import { bindInput } from "./play/input";
@@ -19,7 +21,7 @@ import { challenge, shareVerdict } from "./ui/share";
 import { Ui } from "./ui/ui";
 
 THREE.ColorManagement.enabled = false; // 所有顏色都是直接畫上去的 sRGB，不做線性轉換
-interface Save { best: number; court: number; char: string; muted: boolean; v?: number }
+interface Save { best: number; court: number; char: string; muted: boolean; v?: number; q?: number }
 const KEY = "pedestrian-hell-2";
 const save: Save = { best: 0, court: 0, char: "boy", muted: false };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) ?? "{}")); } catch { /* 無痕模式：不存 */ }
@@ -35,7 +37,7 @@ const nextFrame = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 async function boot(): Promise<void> {
   await loadFonts();
   const lib = new Library(); await nextFrame();
-  for (const p of lib.build()) { ui.load(p); await nextFrame(); }
+  for (const p of lib.build()) { ui.load(p * 0.85); await nextFrame(); }
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; document.getElementById("stage")!.append(renderer.domElement);
@@ -61,38 +63,39 @@ async function boot(): Promise<void> {
   addEventListener("pointerdown", () => snd.unlock(), { passive: true }); addEventListener("keydown", () => snd.unlock());
   document.addEventListener("visibilitychange", () => { if (document.hidden && game.state === "run") game.pause(true); });
 
-  let ratio = Math.min(devicePixelRatio, T.maxPixelRatio), portrait = false;
-  const resize = (): void => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; portrait = cam.aspect < 1; U.uDot.value = Math.max(3.4, 4.4 * ratio); };
+  const pace = new Pace(save.q); let portrait = false;
+  const resize = (): void => { const ratio = pace.ratio; renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; portrait = cam.aspect < 1; U.uDot.value = Math.max(3.4, 4.4 * ratio); };
   addEventListener("resize", resize); resize();
 
   // ── 鏡頭 ──
-  const look = new THREE.Vector3(), pos = new THREE.Vector3(), lk = new THREE.Vector3(); let cx = 0, front = 1;
+  const look = new THREE.Vector3(), pos = new THREE.Vector3(), lk = new THREE.Vector3(); let cx = 0, cv = 0, front = 1;
   const camera = (dt: number): void => {
     const C = T.camera, q = portrait ? C.portrait : C, p = game.player, showing = game.state === "title" || game.state === "ending" ? 1 : 0;
-    const end = game.state === "ending"; front += (showing - front) * (1 - Math.exp(-dt * 3.2)); cx += (p.x * q.follow - cx) * (1 - Math.exp(-dt * C.damp));
-    const g = p.giant, sh = fx.shake * 0.16, sx = (Math.random() - 0.5) * sh, sy = (Math.random() - 0.5) * sh;
+    const end = game.state === "ending"; front += (showing - front) * (1 - Math.exp(-dt * 3.2)); { const w = 2 / C.smooth, e = cx - p.x * q.follow, k = (cv + w * e) * dt, d = Math.exp(-w * dt); cv = (cv - w * k) * d; cx = p.x * q.follow + (e + k) * d; } // 跟主角同一種彈簧：慢慢起步、慢慢停
+    const g = p.giant, sh = fx.shake * 0.16, st = U.uTime.value, sx = Math.sin(st * 61) * 0.5 * sh, sy = Math.sin(st * 47 + 1) * 0.5 * sh; // 用波形晃，不用亂數抖
     pos.set(cx + sx, q.height + g * T.fever.camUp + sy, q.distance + g * T.fever.camBack - game.zoom * 0.8); lk.set(cx * 0.92, C.lookHeight + g * 0.6, -q.lookAhead);
     if (front > 0.002) { // 標題與結局：鏡頭繞到側前方拍主角
       const f = front * front * (3 - 2 * front); const tp = end ? (portrait ? [p.x + 0.9, 2.0, 6.6] : [p.x + 1.4, 1.9, 5.2]) : portrait ? [p.x + 0.35, 1.7, 6.4] : [p.x - 1.0, 1.55, 4.7], tl = end ? (portrait ? [p.x - 0.4, 0.1, -4] : [p.x + 0.6, 1.5, -4]) : portrait ? [p.x, 1.5, -4] : [p.x - 1.55, 1.75, -4];
       pos.lerp(v.set(tp[0], tp[1], tp[2]), f); lk.lerp(look.set(tl[0], tl[1], tl[2]), f);
     }
     cam.position.copy(pos); cam.lookAt(lk); const fov = q.fov + Math.max(0, game.speed - 9) * C.fovSpeed * (1 - front) + game.zoom * 9; cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 6)); cam.updateProjectionMatrix();
-    p.rig.root.rotation.y = p.fly ? p.rig.root.rotation.y : showing ? Math.PI - (portrait ? 0 : 0.35) : 0;
+    p.rig.root.rotation.y = p.fly ? p.rig.root.rotation.y : showing ? Math.PI - (portrait ? 0 : 0.35) : p.yaw;
     const pitch = Math.atan2(pos.y - lk.y, pos.z - lk.z), tf = Math.tan((cam.fov * Math.PI) / 360); sky.update(cam.aspect, 0.5 + 0.5 * (Math.tan(pitch - 0.075) / tf), U.uBend.value.x);
   };
 
   // ── 主迴圈 ──
-  const dbg = document.getElementById("debug")!; let last = performance.now(), slowFrames = 0, fps = 60;
+  const dbg = document.getElementById("debug")!; let last = performance.now();
   const step = (now: number): void => {
-    const real = Math.min(0.12, (now - last) / 1000); last = now; fps += (1 / Math.max(real, 0.001) - fps) * 0.05;
+    const raw = Math.min(0.12, (now - last) / 1000), real = pace.smooth(raw); last = now;
     let left = real; while (left > 0) { const dt = Math.min(left, 1 / 50); game.update(dt); left -= dt; }
     U.uTime.value += real; updatePalette(game.state === "paused" ? 0 : real); camera(real); renderer.render(scene, cam);
     mirror.draw(renderer, scene, real, game.boss.behind && (game.state === "run" || game.state === "paused"), game.player.x, () => { world.behindOnly(true); sky.update(1, 0.56, 0); }, () => { world.behindOnly(false); });
-    if (real > 0.027) slowFrames++; else slowFrames = Math.max(0, slowFrames - 1); if (slowFrames > 90 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); slowFrames = 0; resize(); } // 跑不動就自動降解析度
-    dbg.classList.toggle("hidden", !debug); if (debug) dbg.textContent = `fps ${fps.toFixed(0)}  ratio ${ratio.toFixed(2)}\nstate ${game.state}  court ${game.court + 1}\ndist ${game.dist.toFixed(0)}  speed ${game.speed.toFixed(1)}\nlane ${game.player.lane}  y ${game.player.y.toFixed(2)}\nhazards ${game.hz.count}  coins ${game.hz.coins.length}\ncalls ${renderer.info.render.calls}  tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k`;
+    if (pace.watch(raw)) { resize(); save.q = pace.ratio; persist(); } // 跑不動就自動降解析度，記住這台機器適合多少
+    dbg.classList.toggle("hidden", !debug); if (debug) dbg.textContent = `fps ${pace.fps.toFixed(0)}  ratio ${pace.ratio.toFixed(2)}\nstate ${game.state}  court ${game.court + 1}\ndist ${game.dist.toFixed(0)}  speed ${game.speed.toFixed(1)}\nlane ${game.player.lane}  y ${game.player.y.toFixed(2)}\nhazards ${game.hz.count}  coins ${game.hz.coins.length}\ncalls ${renderer.info.render.calls}  tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k`;
   };
   home(); const ch = challenge(); if (ch) ui.tip(`朋友走出 ${ch.toLocaleString()} 功德，換你`, 9000);
-  renderer.compile(scene, cam); camera(10); renderer.setAnimationLoop(step); ui.loaded();
+  camera(10); await warm(renderer, lib.all(), [[scene, cam], mirror.stage], async (p) => { ui.load(0.85 + p * 0.15); await nextFrame(); });
+  last = performance.now(); renderer.setAnimationLoop(step); ui.loaded();
   if (import.meta.env.DEV) Object.assign(window, { game, ui, ready: 1, step, cam, save, renderer });
 }
 void boot();

@@ -16,7 +16,7 @@ export const TUNING = {
   camera: {
     height: 4.3, distance: 6.6, lookAhead: 11, lookHeight: 0.9, fov: 58,
     follow: 0.72, // 鏡頭橫向跟人的比例（1＝完全跟）
-    damp: 7,
+    smooth: 0.11, // 鏡頭大約落後幾秒（越小越緊）
     fovSpeed: 0.55, // 每快 1 m/s 視野多開幾度
     portrait: { height: 6.0, distance: 8.6, lookAhead: 9, fov: 68, follow: 0.9 }, // 手機直拿
   },
@@ -28,10 +28,16 @@ export const TUNING = {
   startRamp: 1.2, // 起跑加速時間
 
   // ── 動作 ──
-  laneTime: 0.15, // 換一條道要幾秒
+  laneSnap: 33, // 換道多快就位（越大越快越硬；33 大約 0.12 秒到位）
+  laneKick: 14, // 按下去那一瞬間先給的橫向速度：太小會覺得慢半拍，太大會覺得用瞬移的
+  edgeNudge: 5, // 已經在最旁邊還按：身體頂一下再彈回來，讓人知道有按到
+  laneLean: 0.016, laneTurn: 0.02, // 換道時身體往旁邊倒、轉頭多少（乘橫向速度）
+  fastFall: 17, // 空中按滑：往下墜的速度
+  squash: 0.16, // 起跳和落地時身體壓扁拉長多少
+  swipe: { first: 18, chain: 30, back: 56, window: 140, tap: 350 }, // 手勢（px、ms）：第一下要滑多遠、手指不離開接下一招要多遠、反方向要多遠（避免手指回彈誤觸）、只看最近幾毫秒、多短算點一下
   jumpHeight: 1.75, jumpTime: 0.68,
   slideTime: 0.62,
-  inputBuffer: 0.18, // 提早按也算的容許時間
+  inputBuffer: 0.2, // 提早按也算的容許時間
   hitbox: { w: 0.5, d: 0.5, h: 1.5, slideH: 0.72 }, // 比外觀小：寧可讓玩家覺得「閃過了」
 
   // ── 命與失誤 ──
@@ -39,6 +45,7 @@ export const TUNING = {
   invincibleAfterHit: 2.2,
   stumbleTime: 0.7, stumbleSpeed: 0.45, // 絆到：速度剩幾成、多久恢復
   stumbleWindow: 5, // 幾秒內再絆一次就算跌倒扣香
+  slowmo: { near: 0.72, recover: 3.4 }, // 貼身閃過的慢動作：時間剩幾成、多快恢復（換道不受影響）
   deathFly: 1.5, // 被撞飛演多久
 
   // ── 路線 ──（每一趟多長、多密在下面的 TRIPS）
@@ -102,7 +109,7 @@ export const TUNING = {
   dark: { near: 6, far: 34, spread: 0.36, ambient: 0.13, beam: 24, spark: 4.6 }, // 停電：手電筒全亮到幾公尺、照到幾公尺、張角、最暗多暗、車燈照多遠、幾秒爆一次火花
 
   audio: { master: 0.55, music: 0.42, sfx: 0.8 },
-  maxPixelRatio: 2,
+  quality: { maxRatio: 2, minRatio: 0.7, step: 0.84, window: 45, slowMs: 19.5 }, // 自動畫質：每幾格算一次平均，超過幾毫秒就把解析度降一級
 };
 
 // 兩趟：第一趟是人間十殿，第二趟往下走到第十八層
