@@ -32,7 +32,7 @@ export class Course {
   bossAt = Infinity;
   finishAt = Infinity;
   readonly trip: Trip;
-  private end = 0; private nextCourt = 0; private safe = 1; private itemAt = 0; private variant = 0;
+  private end = 0; private nextCourt = 0; private safe = 1; private itemAt = 0; private powerAt = TUNING.powerEvery * 0.5; private power: "boba" | "camera" = rnd() < 0.5 ? "boba" : "camera"; private variant = 0;
 
   constructor(readonly from: number, readonly loop: number, private readonly caps: { jump: boolean; slide: boolean }, private readonly speedAt: (court: number) => number) {
     this.trip = TRIPS[tripOf(from)]; this.end = -CHUNK; this.nextCourt = from;
@@ -136,8 +136,10 @@ export class Course {
       // 誘餌：危險的車道上放整排路權幣
       const bait = [3, 2].find((l) => !used.has(l));
       if (bait !== undefined && chance(0.3)) for (let k = -2; k <= 2; k++) this.add({ t: "coin", lane: bait, d: d + k * 1.5, y: 0 });
-      if (d > this.itemAt) {
-        const r = rnd(); this.add({ t: "item", kind: r < 0.32 ? "charm" : r < 0.6 ? "boba" : r < 0.82 ? "camera" : "incense", lane: s, d: d + gap0 * 0.5 });
+      if (d > this.powerAt) { // 威力大的兩種輪流來，不會連續拿到同一種
+        this.add({ t: "item", kind: this.power, lane: s, d: d + gap0 * 0.5 }); this.power = this.power === "boba" ? "camera" : "boba"; this.powerAt = d + TUNING.powerEvery * (0.75 + rnd() * 0.5);
+      } else if (d > this.itemAt) {
+        this.add({ t: "item", kind: chance(TUNING.charmShare) ? "charm" : "incense", lane: s, d: d + gap0 * 0.5 });
         this.itemAt = d + TUNING.pickupEvery * (0.75 + rnd() * 0.5);
       }
       let gap = gap0 * (0.88 + rnd() * 0.34) / (ease < 1 ? 0.85 : 1);

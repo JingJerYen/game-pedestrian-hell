@@ -55,6 +55,19 @@ button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 #splash { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; } #splash.go { animation: drip 1.1s ease-in forwards; } @keyframes drip { 0% { opacity: 0.95; transform: scale(1.12); } 12% { transform: none; } 45% { opacity: 0.85; transform: translateY(3%); } 100% { opacity: 0; transform: translateY(26%); } }
 #rear { position: fixed; bottom: 20%; font: 2.6rem/1 var(--title); color: #fff; background: var(--red); border: 4px solid var(--ink); padding: 0.6rem 1.2rem; translate: -50% 0; animation: lock2 0.2s infinite alternate; pointer-events: none; } @keyframes lock2 { to { transform: scale(1.1); background: #ff9a1f; } }
 
+/* ── 道具：生效時掛在天空的牌子（跟殿名橫幅一樣，不准低於路的盡頭）── */
+#power { position: fixed; left: 50%; translate: -50% 0; top: calc(max(1rem, env(safe-area-inset-top)) + 2.7rem); display: flex; align-items: center; gap: 0.9rem; background: var(--gold); border: 4px solid var(--ink); box-shadow: 0.4rem 0.4rem 0 var(--ink); padding: 0.6rem 1.3rem 0.6rem 0.8rem; pointer-events: none; visibility: hidden; white-space: nowrap; }
+#power.boba { background: #ff9ac0; } #power.show { visibility: visible; animation: power 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); } @keyframes power { 0% { transform: scale(2.1) rotate(-5deg); opacity: 0; } 45% { transform: scale(1.35) rotate(-3deg); opacity: 1; } 100% { transform: none; } }
+#power canvas { width: 5.4rem; height: 5.4rem; } #power b { display: block; font: 3.1rem/1.1 var(--title); font-weight: 400; color: #fff; -webkit-text-stroke: 0.6rem var(--ink); paint-order: stroke fill; letter-spacing: 0.03em; } #power span { display: block; font: 1.4rem/1.3 var(--black); }
+#pw-bar { display: block; height: 0.8rem; margin-top: 0.3rem; border: 3px solid var(--ink); background: linear-gradient(var(--red), var(--red)) 0 0 / calc(var(--k, 1) * 100%) 100% no-repeat #fff; } #power.low { animation: lock3 0.25s infinite alternate; } @keyframes lock3 { to { background: #fff; } }
+body:has(#card.show) #power, body:has(#boss-hp:not(.hidden)) #power, body:has(#teach.show) #power { visibility: hidden; }
+#btn-report.auto { background: var(--gold); animation: lock 0.3s infinite alternate; }
+/* 第一次拿到某種道具：畫面暗下來，用大字說清楚 */
+#teach { position: fixed; inset: 0; display: grid; align-content: center; justify-items: center; gap: 0.7rem; background: rgba(20, 4, 12, 0.68); pointer-events: none; visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0.2s; text-align: center; } #teach.show { visibility: visible; opacity: 1; }
+#teach small { font: 1.6rem/1 var(--black); background: var(--red); color: #fff; border: 3px solid var(--ink); padding: 0.5rem 1.1rem; } #teach canvas { width: 12rem; height: 12rem; filter: drop-shadow(0 0 0.2rem #fff) drop-shadow(0 0 1.4rem var(--gold)); }
+#teach b { font: 6.4rem/1.1 var(--title); font-weight: 400; color: #fff24a; -webkit-text-stroke: 1.2rem var(--ink); paint-order: stroke fill; letter-spacing: 0.04em; } #teach span { font: 2.1rem/1.35 var(--black); background: var(--paper); border: 4px solid var(--ink); box-shadow: 0.4rem 0.4rem 0 var(--ink); padding: 0.8rem 1.5rem; max-width: 92vw; }
+#teach.show canvas, #teach.show b { animation: teach 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); } @keyframes teach { from { transform: scale(0.2) rotate(-12deg); } }
+
 /* ── 彈字 ── */
 .pop { position: absolute; font: 2.4rem/1 var(--title); white-space: nowrap; color: #fff; -webkit-text-stroke: 0.6rem var(--ink); paint-order: stroke fill; animation: pop 0.95s forwards; transform-origin: 50% 60%; left: 0; top: 0; }
 .pop.big { font-size: 5.6rem; -webkit-text-stroke-width: 1.1rem; color: #fff24a; } .pop.fine { color: #ffb3c4; } .pop.near { color: #53f0ff; font-style: italic; } .pop.good { color: #2dff9b; } .pop.bad { color: #ff6a5c; } .pop.small { font-size: 1.6rem; -webkit-text-stroke-width: 0.45rem; }
@@ -112,6 +125,7 @@ body:has(#paused:not(.hidden)) #card { opacity: 0; }
   :root { --u: clamp(0.6rem, 2.75vw, 1.1rem); }
   .track { top: calc(max(1rem, env(safe-area-inset-top)) + 7.6rem); width: calc(100vw - 4rem); } .hud-right { right: 1rem; top: calc(max(1rem, env(safe-area-inset-top)) + 10rem); } #boss-hp { top: 11.5rem; left: 1rem; translate: none; }
   #card { top: calc(max(1rem, env(safe-area-inset-top)) + 12.4rem); } #card .name { font-size: 5.6rem; -webkit-text-stroke-width: 1.2rem; top: 4.1rem; } #card .line { font-size: 1.45rem; }
+  #power { top: calc(max(1rem, env(safe-area-inset-top)) + 15.6rem); } #teach b { font-size: 5.4rem; } #teach span { font-size: 1.75rem; }
   .key { display: none; } #tip { bottom: 11.5rem; white-space: normal; width: 86vw; } #btn-report { width: 9rem; height: 9rem; }
   #logo { left: 50%; translate: -50% 0; width: min(92vw, 52vh); top: 6.5vh; } #menu { left: 50%; translate: -50% 0; bottom: max(2.5vh, env(safe-area-inset-bottom)); width: 90vw; }
   :is(#ending, #story) { justify-content: center; align-content: end; padding: 0 0 5vh; } .phone { min-height: 24rem; }

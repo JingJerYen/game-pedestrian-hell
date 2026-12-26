@@ -25,6 +25,12 @@ export class Player {
   private time = 0;
   bags = 0; private readonly bagMesh: THREE.Mesh[] = []; private readonly hands = new THREE.Group(); // 第二趟提著的垃圾
   constructor(private readonly art: SignArt) { for (const c of [0x3aa0e0, 0xff8fb8, 0x2fae5a]) { const s = new Sculpt(); s.at(0, -0.62, 0, () => bag(s, c), 0, 0, 0, 0.62); const m = new THREE.Mesh(s.build(), toon); m.frustumCulled = false; this.bagMesh.push(m); this.hands.add(m); } this.root.add(this.hands); this.green = new Rig("greenman", art); this.green.root.visible = false; this.root.add(this.green.root); this.setChar("boy"); }
+  // 生效中的道具浮在肩膀旁邊，一眼看得出現在是什麼狀態；快用完時閃爍
+  private readonly item = new THREE.Mesh(undefined, toon);
+  carry(geo: THREE.BufferGeometry | null | undefined, left: number): void {
+    const m = this.item; m.visible = !!geo && !this.fly && this.giant < 0.02 && !(left < 0.3 && Math.floor(this.time * 9) % 2 === 0); if (!geo) return; if (!m.parent) { m.frustumCulled = false; this.root.add(m); }
+    m.geometry = geo; m.scale.setScalar(0.62); m.position.set(0.86, this.y + 1.55 + Math.sin(this.time * 5) * 0.08, 0.1); m.rotation.y = Math.sin(this.time * 2.4) * 0.5;
+  }
   get stat() { return CHARS[this.id]; }
   get rig(): Rig { return this.rigs.get(this.id)!; }
   setChar(id: string): void {
@@ -93,5 +99,5 @@ export class Player {
     if (big) { g.scale.setScalar(1 + (TUNING.fever.scale - 1) * this.giant); g.position.y = this.y; g.rotation.z = lean; this.green.pose(running ? (this.airborne ? "jump" : "run") : "idle", dt, speed * 0.55); }
     return done;
   }
-  showcase(dt: number, wave: boolean): void { this.root.position.set(this.x, 0, 0); this.rig.root.visible = true; this.green.root.visible = false; for (const m of this.bagMesh) m.visible = false; this.rig.pose(wave ? "wave" : "idle", dt, 0); }
+  showcase(dt: number, wave: boolean): void { this.root.position.set(this.x, 0, 0); this.rig.root.visible = true; this.green.root.visible = false; for (const m of this.bagMesh) m.visible = false; this.item.visible = false; this.rig.pose(wave ? "wave" : "idle", dt, 0); }
 }

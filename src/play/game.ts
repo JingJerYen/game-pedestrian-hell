@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { Library } from "../art/library";
 import type { Synth } from "../audio/synth";
 import type { Music } from "../audio/music";
-import { BLAME, BOSSES, CHAR_TEXT, COURTS, DEATH_CAUSE, DRIVER_LINES, DRIVER_SAYS, ELEMENTS, LOOP_NAME, ME_END, MOM_END, MOM_END2, MOM_START, MOM_START2, NEAR, REPORT_MISS, REPORT_OK, REPORT_PERFECT, SMASH, STUMBLE, TICKETS, VERDICTS, type DeathKind } from "../content";
+import { BLAME, BOSSES, CHAR_TEXT, COURTS, DEATH_CAUSE, DRIVER_LINES, DRIVER_SAYS, ELEMENTS, LOOP_NAME, ME_END, POWERS, MOM_END, MOM_END2, MOM_START, MOM_START2, NEAR, REPORT_MISS, REPORT_OK, REPORT_PERFECT, SMASH, STUMBLE, TICKETS, VERDICTS, type DeathKind } from "../content";
 import { setPalette, targetPalette } from "../gfx/palettes";
 import { LANES, TRIPS, TUNING as T, tripOf } from "../tuning";
 import type { PopKind, Ui, VerdictData } from "../ui/ui";
@@ -32,9 +32,11 @@ export class Game {
   last: VerdictData | null = null;
   private stumbleAt = -99; private time = 0; private hitT = 0; private runT = 0; private coinRun = 0; private coinT = 0; private missT = 0; private from = 0; private target: Hazard | null = null; private distRun = 0; private dustT = 0; private lastFx = 0;
   private bossDone = false;
+  known = new Set<string>(); onLearn: () => void = () => {}; private teachT = 0; // 哪些道具已經教過了（存檔裡有記）
+  private readonly icons: Record<"boba" | "camera", THREE.BufferGeometry>;
 
   constructor(lib: Library, private readonly ui: Ui, private readonly world: World, private readonly fx: Fx, private readonly snd: Synth, private readonly music: Music, private readonly project: (x: number, y: number, z: number) => [number, number], private readonly onDeath: (score: number, court: number) => boolean) {
-    this.player = new Player(lib.signs); this.hz = new Hazards(lib); this.bosses = [new Boss(lib), new GarbageBoss(lib, makeBand())]; this.boss = this.bosses[0];
+    this.player = new Player(lib.signs); this.hz = new Hazards(lib); this.bosses = [new Boss(lib), new GarbageBoss(lib, makeBand())]; this.boss = this.bosses[0]; this.icons = { boba: lib.models.boba[0], camera: lib.models.camera[0] };
   }
   speedAt(c: number): number { const t = TRIPS[tripOf(c)]; return Math.min(T.speedMax, t.speed + (c - t.first) * t.speedStep + this.loop * T.speedPerLoop); }
   private pop(t: string, x: number, y: number, z: number, k: PopKind = ""): void { const [u, v] = this.project(x, y, z); this.ui.pop(t, u, v, k); }
@@ -54,7 +56,7 @@ export class Game {
   start(from: number, loop = 0, keep = false): void {
     this.loop = loop; this.from = from; this.newCourse(from); this.player.reset(); this.state = "run"; this.runT = 0; this.slow = 1;
     if (!keep) { this.score = this.fine = this.reports = this.nears = this.smashes = this.distRun = 0; this.meter = T.fever.start; }
-    this.lives = T.lives; this.combo = 0; this.comboT = 0; this.shots = T.report.shots; this.fever = this.boba = this.autoCam = 0; this.charm = 0; this.stumbleAt = -99; this.speed = 2;
+    this.lives = T.lives; this.combo = 0; this.comboT = 0; this.shots = T.report.shots; this.fever = this.boba = this.autoCam = 0; this.charm = 0; this.stumbleAt = -99; this.speed = 2; this.teachT = 0;
     setPalette(from); this.setScene(from); this.ui.screen("run"); this.ui.boss(null); this.music.play("run", from); this.snd.muffle(false); this.snd.gong(); this.announce(from);
   }
   private announce(c: number): void { const q = COURTS[c]; this.ui.card(q.no, q.name, q.line); if (q.tip && this.loop === 0) window.setTimeout(() => { if (this.state === "run" && this.court === c) this.ui.tip((TOUCH && q.touch) || q.tip!, 5200); }, T.intro.tip * 1000); }
@@ -129,7 +131,7 @@ export class Game {
 
   update(raw: number): void {
     if (this.state === "paused" || this.state === "verdict" || this.state === "ending") { if (this.state === "ending") { this.player.showcase(raw, true); this.world.update(this.course, this.dist, raw, 0); this.fx.update(raw, 0, this.player.x); } if (this.state === "verdict") this.fx.update(raw, 0, this.player.x); return; }
-    this.slow += (1 - this.slow) * (1 - Math.exp(-raw * (this.state === "hit" ? 2.4 : T.slowmo.recover))); const dt = raw * this.slow; this.time += dt; this.zoom = Math.max(0, this.zoom - raw * 2.2);
+    if (this.teachT > 0) { this.teachT -= raw; this.slow = T.teach.slow; if (this.teachT <= 0) this.ui.teach(null); } else this.slow += (1 - this.slow) * (1 - Math.exp(-raw * (this.state === "hit" ? 2.4 : T.slowmo.recover))); const dt = raw * this.slow; this.time += dt; this.zoom = Math.max(0, this.zoom - raw * 2.2);
     if (this.state === "title" || this.state === "story") { this.player.showcase(dt, Math.floor(this.time / 4) % 2 === 0); this.world.update(this.course, 0, dt, 0); this.hz.update(0, dt, () => {}); this.fx.update(dt, 0, 0); return; }
     const p = this.player, running = this.state === "run"; this.runT += dt;
     // 速度：起跑加速、絆倒後恢復、衝刺倍率
@@ -142,12 +144,13 @@ export class Game {
     p.giant += ((this.fever > 0 ? 1 : 0) - p.giant) * (1 - Math.exp(-dt * 9));
     // 計時器
     this.missT = Math.max(0, this.missT - dt); this.shots = Math.min(T.report.shots, this.shots + dt / T.report.recharge); this.coinT -= dt; if (this.coinT <= 0) this.coinRun = 0; this.comboT -= dt; if (this.comboT <= 0) this.combo = 0;
-    if (this.fever > 0) { this.fever = Math.max(0, this.fever - dt / T.fever.time); if (this.fever <= 0) { p.invincible = 1.4; this.tune(); this.ui.pop("路權用完了", 0.5, 0.4, "small"); } } if (this.boba > 0) { this.boba -= dt; if (this.boba <= 0) p.invincible = Math.max(p.invincible, 1); } this.autoCam = Math.max(0, this.autoCam - dt);
+    if (this.fever > 0) { this.fever = Math.max(0, this.fever - dt / T.fever.time); if (this.fever <= 0) { p.invincible = 1.4; this.tune(); this.ui.pop("路權用完了", 0.5, 0.4, "small"); } } if (this.boba > 0) { this.boba -= dt; if (this.boba <= 0) { p.invincible = Math.max(p.invincible, 1); this.ui.pop(POWERS.boba.end, 0.5, 0.4, "small"); } } if (this.autoCam > 0) { this.autoCam -= dt; if (this.autoCam <= 0) this.ui.pop(POWERS.camera.end, 0.5, 0.4, "small"); }
+    const pw = this.boba > 0 ? "boba" : this.autoCam > 0 ? "camera" : null, left = pw === "boba" ? this.boba / T.boba.time : this.autoCam / T.autoCam.time; this.ui.power(pw, left); p.carry(pw && this.icons[pw], left);
     this.ui.speed(this.fever > 0 || this.boba > 0, this.fever > 0); this.dustT -= dt; if (running && this.dustT <= 0 && !p.airborne) { this.dustT = this.fever > 0 ? 0.16 : 0.3; if (this.fever > 0) { this.fx.shake = Math.max(this.fx.shake, 0.35); this.fx.burst(p.x, 0.1, 0, [0x2dff9b, 0xffffff], 4, 4, 0.2); } else if (this.el.water) this.fx.burst(p.x, 0.3, 0.2, WATER, 3, 2.6, 0.1, 9); else this.fx.dust(p.x, 0.3); }
     this.elements(dt, running);
 
     if (this.state === "hit") { this.hitT += raw; if (this.hitT > T.deathFly) { if (this.lives > 0) this.revive(); else this.verdict(); } this.refreshHud(raw); return; }
-    this.target = this.findTarget(); if (this.autoCam > 0 && this.target && Math.abs(this.target.root.position.z) < 17 && this.time - this.lastFx > 0.22) { this.lastFx = this.time; this.doReport(this.target); }
+    this.target = this.findTarget(); if (this.autoCam > 0 && this.target && Math.abs(this.target.root.position.z) < T.autoCam.range && this.time - this.lastFx > 0.22) { this.lastFx = this.time; this.doReport(this.target); }
     if (running) this.collide(); this.pickups(); this.progress(dt); this.refreshHud(raw);
   }
   // 天災和場面：強風、水花、火花、鞭炮、火車經過
@@ -208,7 +211,8 @@ export class Game {
     for (const c of this.hz.coins) { if (c.got) continue; const dz = c.d - this.dist; if (dz > 1.4) { if (dz > 3) continue; } if (Math.abs(dz) < 0.75 + p.giant && Math.abs(LANES[c.lane] - p.x) < reach && Math.abs(c.y - p.y) < 1.1 + p.giant * 2) { c.got = true; this.coinRun = this.coinT > 0 ? this.coinRun + 1 : 0; this.coinT = 0.7; this.snd.coin(this.coinRun); this.addScore(T.score.coin); this.addMeter(T.fever.coin); } }
     for (const i of [...this.hz.items]) if (Math.abs(i.d - this.dist) < 0.8 && Math.abs(LANES[i.lane] - p.x) < reach) {
       this.hz.takeItem(i); this.snd.item(); this.fx.burst(p.x, 1.2, 0, CONFETTI, 18, 6, 0.22);
-      if (i.kind === "charm") { this.charm = 1; this.ui.pop("平安符　擋一次", 0.5, 0.38, "good"); p.rig.halo(0xffcf3f); } else if (i.kind === "boba") { this.boba = T.boba.time; this.zoom = 0.7; this.ui.pop("珍奶衝刺！", 0.5, 0.38, "good"); } else if (i.kind === "camera") { this.autoCam = 7; this.shots = T.report.shots; this.ui.pop("檢舉達人！自動開單", 0.5, 0.38, "good"); } else if (this.lives < T.lives) { this.lives++; this.ui.pop("補一炷香", 0.5, 0.38, "good"); } else { this.addScore(200); this.ui.pop("香油錢 +200", 0.5, 0.38, "good"); }
+      if (i.kind === "charm") { this.charm = 1; this.ui.pop("平安符　擋一次", 0.5, 0.38, "good"); p.rig.halo(0xffcf3f); } else if (i.kind === "boba") { this.boba = T.boba.time; this.zoom = 0.7; } else if (i.kind === "camera") { this.autoCam = T.autoCam.time; this.shots = T.report.shots; this.snd.shutter(true); } else if (this.lives < T.lives) { this.lives++; this.ui.pop("補一炷香", 0.5, 0.38, "good"); } else { this.addScore(200); this.ui.pop("香油錢 +200", 0.5, 0.38, "good"); }
+      if (!this.known.has(i.kind)) { this.known.add(i.kind); this.onLearn(); this.teachT = T.teach.time; this.ui.teach(i.kind); }
     }
     if (this.charm <= 0) p.rig.halo(this.autoCam > 0 ? 0xff8fb8 : 0xffffff);
   }

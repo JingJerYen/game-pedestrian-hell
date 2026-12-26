@@ -140,7 +140,15 @@ export const MOM_END = ["怎麼去那麼久", "你買這個是醬油", "我要�
 export const MOM_START2 = ["順便把垃圾拿去丟", "三袋，不要漏掉", "這次走下面，比較近"];
 export const MOM_END2 = ["太慢了", "我叫外送了", "他說找不到我們家", "你去巷口帶他一下"];
 export const ME_END = ["買到了", "垃圾丟了，醬油膏也買了"];
-export const BUTTON = { report: "檢舉", dump: "丟！" }; // 右下角按鈕
+export const BUTTON = { report: "檢舉", dump: "丟！", auto: "自動" }; // 右下角按鈕
+// 道具：name 名字、line 生效時掛在上方的說明、first 第一次拿到時的說明、end 效果結束
+export const POWERS = {
+  boba: { name: "珍奶衝刺", line: "暴衝中，撞到什麼都飛走", first: "喝了珍奶會暴衝，擋路的通通撞飛", end: "珍奶喝完了" },
+  camera: { name: "檢舉達人", line: "自動開單中，不用按", first: "拿到相機，路上的違規自動幫你檢舉", end: "相機沒電了" },
+  charm: { name: "平安符", line: "", first: "下一次被撞，它幫你擋掉", end: "" },
+  incense: { name: "線香", line: "", first: "香就是命：撞到少一炷，撿到補一炷", end: "" },
+};
+export const FIRST = "第一次拿到";
 export const ELEMENTS = { gustLeft: "← 強風", gustRight: "強風 →", held: "站穩了！", splash: "被噴到", bless: "鑽轎底　保平安", dump: ["一般垃圾　收！", "廚餘　收！", "資源回收　收！"], dumpLate: "還沒開口", pit: "撲通", aim: "他要衝了！離開紅框", open: "開口了！按空白鍵把垃圾丟進去", openTouch: "開口了！點螢幕把垃圾丟進去" };
 export const LOOP_NAME = (n: number): string => (n <= 0 ? "" : `第 ${n + 1} 趟`);
 

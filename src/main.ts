@@ -21,7 +21,7 @@ import { challenge, shareVerdict } from "./ui/share";
 import { Ui } from "./ui/ui";
 
 THREE.ColorManagement.enabled = false; // 所有顏色都是直接畫上去的 sRGB，不做線性轉換
-interface Save { best: number; court: number; char: string; muted: boolean; v?: number; q?: number }
+interface Save { best: number; court: number; char: string; muted: boolean; v?: number; q?: number; seen?: string[] }
 const KEY = "pedestrian-hell-2";
 const save: Save = { best: 0, court: 0, char: "boy", muted: false };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) ?? "{}")); } catch { /* 無痕模式：不存 */ }
@@ -48,7 +48,7 @@ async function boot(): Promise<void> {
     save.court = Math.max(save.court, court); ui.maxCourt = save.court; const rec = score > save.best; if (rec) save.best = score; persist(); return rec;
   });
   scene.add(sky.mesh, world.root, game.hz.root, ...game.bosses.map((b) => b.root), game.player.root, fx.root);
-  world.prewarm(renderer);
+  world.prewarm(renderer); game.known = new Set(save.seen); game.onLearn = () => { save.seen = [...game.known]; persist(); };
 
   ui.char = CHARS[save.char] ? save.char : "boy"; ui.maxCourt = Math.min(COURTS.length - 1, save.court);
   const home = (): void => { snd.suspend(false); ui.from = Math.min(ui.from, ui.maxCourt); ui.menu(save.best); game.title(ui.from); };

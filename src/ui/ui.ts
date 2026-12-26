@@ -1,7 +1,8 @@
 // 介面總管：HUD、彈字、殿名字卡、標題、聯單、結局。只負責顯示，不碰遊戲規則。
 import "./style.css";
 import { CHARS, TUNING } from "../tuning";
-import { BUTTON, CHAR_TEXT, COURTS, ELEMENTS } from "../content";
+import { BUTTON, CHAR_TEXT, COURTS, ELEMENTS, FIRST, POWERS } from "../content";
+import { drawPower, type Power } from "./icons";
 import { drawLogo, drawSignal } from "./logo";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -27,7 +28,7 @@ export class Ui {
   menu(best = -1): void {
     const t = CHAR_TEXT[this.char]; $("c-name").textContent = t.name; $("c-tag").textContent = t.tag; $("c-desc").textContent = t.desc; on($("from"), "hidden", this.maxCourt === 0); $("f-name").textContent = `從${COURTS[this.from].no}　${COURTS[this.from].name}出發`; if (best >= 0) $("t-best").textContent = best > 0 ? `最高功德 ${best.toLocaleString()}` : "";
   }
-  screen(s: "title" | "story" | "run" | "verdict" | "ending" | "paused"): void { on($("title"), "hidden", s !== "title"); on($("verdict"), "hidden", s !== "verdict"); on($("ending"), "hidden", s !== "ending"); on($("story"), "hidden", s !== "story"); on($("paused"), "hidden", s !== "paused"); on($("hud"), "hidden", s === "title" || s === "story" || s === "ending" || s === "verdict"); if (s !== "run" && s !== "paused") { on($("speed"), "on", false); on($("tip"), "show", false); on($("card"), "show", false); this.rear(null); } }
+  screen(s: "title" | "story" | "run" | "verdict" | "ending" | "paused"): void { on($("title"), "hidden", s !== "title"); on($("verdict"), "hidden", s !== "verdict"); on($("ending"), "hidden", s !== "ending"); on($("story"), "hidden", s !== "story"); on($("paused"), "hidden", s !== "paused"); on($("hud"), "hidden", s === "title" || s === "story" || s === "ending" || s === "verdict"); if (s !== "run" && s !== "paused") { on($("speed"), "on", false); on($("tip"), "show", false); this.power(null, 0); this.teach(null); on($("card"), "show", false); this.rear(null); } }
 
   private text(id: string, v: string): boolean { if (this.cache[id] === v) return false; this.cache[id] = v; $(id).textContent = v; return true; }
   hud(d: { score: number; fine: number; lives: number; mult: number; combo: number; shots: number; meter: number; fever: number; court: number; step: number; count: number; progress: number; loop: string; locked: boolean }, dt: number): void {
@@ -45,7 +46,17 @@ export class Ui {
   rear(x: number | null): void { on($("rear"), "hidden", x === null); if (x !== null) $("rear").style.left = `${x * 100}%`; }
   speed(on1: boolean, green: boolean): void { on($("speed"), "on", on1); on($("speed"), "green", green); }
   flash(kind: "" | "snap" | "red" = ""): void { const e = $("flash"); e.className = ""; void e.offsetWidth; e.className = `go ${kind}`; }
-  button(dump: boolean): void { $("btn-cam").textContent = dump ? BUTTON.dump : BUTTON.report; on($("btn-report"), "dump", dump); }
+  private dumping = false; private powered: "boba" | "camera" | null = null;
+  button(dump: boolean): void { this.dumping = dump; const auto = this.powered === "camera"; $("btn-cam").textContent = dump ? BUTTON.dump : auto ? BUTTON.auto : BUTTON.report; on($("btn-report"), "dump", dump); on($("btn-report"), "auto", auto); }
+  // 生效中的道具：掛在上方的牌子，k＝剩下幾成時間
+  power(kind: "boba" | "camera" | null, k: number): void {
+    const e = $("power"); if (kind !== this.powered) {
+      this.powered = kind; this.button(this.dumping); e.className = ""; if (!kind) return;
+      void e.offsetWidth; e.className = `show ${kind}`; drawPower($<HTMLCanvasElement>("pw-icon"), kind); $("pw-name").textContent = POWERS[kind].name; $("pw-line").textContent = POWERS[kind].line;
+    }
+    if (kind) { const v = k.toFixed(2); if (this.cache.power !== v) { this.cache.power = v; $("pw-bar").style.setProperty("--k", v); on(e, "low", k < 0.3); } }
+  }
+  teach(kind: Power | null): void { if (kind) { drawPower($<HTMLCanvasElement>("th-icon"), kind); $("th-first").textContent = FIRST; $("th-name").textContent = POWERS[kind].name; $("th-line").textContent = POWERS[kind].first; } on($("teach"), "show", !!kind); }
   private replay(id: string, cls: string): void { const e = $(id); e.className = ""; void e.offsetWidth; e.className = cls; }
   // 強風預告：箭頭往被吹的方向掃過去
   gust(dir: number): void { $("gust-word").textContent = dir > 0 ? ELEMENTS.gustRight : ELEMENTS.gustLeft; this.replay("gust", dir > 0 ? "go right" : "go left"); }
