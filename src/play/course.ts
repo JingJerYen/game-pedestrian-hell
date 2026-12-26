@@ -169,14 +169,14 @@ export class Course {
     const n = mix.crossers + (chance(0.35 + this.loop * 0.2) && mix.crossers > 0 ? 1 : 0);
     const lines = n >= 2 ? [ROAD.zebraNear, ROAD.zebraFar] : n === 1 ? [chance(0.5) ? ROAD.zebraNear : ROAD.zebraFar] : [];
     let prev: Pair | null = null;
-    for (const z of lines) {
+    for (const z of lines) { // 擋最右邊兩道的車一律直行：轉彎車就是從那條道來的，沒有空間在碰到你之前轉正
       // 一定切過你原本那條活路，逼你換道；第二條線的空檔一定離第一條的空檔一步以內（只有 8.8 m 可以反應）
       const old = this.safe, was: readonly number[] = prev ?? [], free: number[] = prev ? [0, 1, 2, 3].filter((l) => !was.includes(l)) : [];
       const pairs: Pair[] = ([[0, 1], [1, 2], [2, 3]] as Pair[]).filter((p) => free.every((l) => [l - 1, l, l + 1].some((m) => m >= 0 && m < 4 && !p.includes(m))));
       const mean = pairs.filter((p) => p.includes(old)), from = mean.length ? mean : pairs, lanes: Pair = from[Math.floor(rnd() * from.length)];
       const exits = [0, 1, 2, 3].filter((l) => !lanes.includes(l)).sort((a, b) => Math.abs(a - old) - Math.abs(b - old) || rnd() - 0.5), s = exits[0]; this.safe = s;
       prev = lanes; for (const l of lanes) this.quiet[l] = 0;
-      this.add({ t: "cross", x: (LANES[lanes[0]] + LANES[lanes[1]]) / 2, d: start + z, dir: chance(0.5) ? 1 : -1, turn: chance(0.6), court: c, lanes });
+      this.add({ t: "cross", x: (LANES[lanes[0]] + LANES[lanes[1]]) / 2, d: start + z, dir: chance(0.5) ? 1 : -1, turn: chance(TUNING.turn.chance) && lanes[1] < 3, court: c, lanes });
       for (let k = -1; k <= 1; k++) this.add({ t: "coin", lane: s, d: start + z + k * 1.5, y: 0 });
     }
     if (!lines.length) for (let k = 0; k < 7; k++) this.add({ t: "coin", lane: this.safe, d: start + 2 + k * 1.6, y: 0 });

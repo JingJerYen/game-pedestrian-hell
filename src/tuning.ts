@@ -80,7 +80,7 @@ export const TUNING = {
 
   // ── 車速（相對世界，m/s）──
   car: 9, scooter: 11, bus: 8, rear: 8.5, cross: 7.5,
-  crossStop: 0.5, // 轉彎車跟你交會後再滑幾公尺才煞住（太大會掃到旁邊的活路）
+  turn: { chance: 0.75, from: 3.3, size: 4.2, roll: 0.06 }, // 路口的車：多常是轉彎的、從哪個 x 轉進來、彎多大（公尺）、過彎車身往外傾多少
   doorTrigger: 11, doorTime: 0.28, // 門殺：離多遠開門、開門動作幾秒
 
   // ── 魔王一：閻王砂石車（在前面倒車）──

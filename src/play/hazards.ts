@@ -20,7 +20,7 @@ export interface Hazard {
   fine: "park" | "scooter" | "yield" | null; passed: boolean; horned: boolean; bumped: boolean;
   cross: { dir: number; turn: boolean; k: number } | null; doorSide: number; doorT: number; tossT: number; tossFrom: THREE.Vector3; ry: number;
   vx: number; vy: number; vz: number;
-  from: number | null; pull: number; fall: boolean; flat: boolean; bob: number; // 從哪個 x 橫移過來、往哪邊切出來、從天上掉、水底的坑、浮在水上的幅度
+  from: number | null; pull: number; fall: boolean; flat: boolean; bob: number; off: number; // 從哪個 x 橫移過來、往哪邊切出來、從天上掉、水底的坑、浮在水上的幅度、轉彎車離交會點還有幾公尺（被拖吊要從原地吊走）
   train: { dir: number; tail: boolean; edge: number; k: number } | null; model: ModelKey | null;
 }
 interface Size { hw: number; hl: number; y0: number; y1: number }
@@ -40,7 +40,10 @@ const SIZES: Partial<Record<ModelKey, Size>> = {
   lowTrash: S(0.85, 0.4, 0.55), highTrash: S(0.95, 0.14, 2.2, 0.95), blockTrash: S(0.85, 0.7, 1.9), bag: S(0.75, 0.45, 0.6),
 };
 const PULL_HW = 1.62, PULL_X = 1.18; // 切出來的車停在兩道中間，兩條道都擋
-const ease = (left: number, far: number, near: number): number => { const u = Math.max(0, Math.min(1, (far - left) / (far - near))); return u * u * (3 - 2 * u); };
+const soft = (u: number): number => u * u * (3 - 2 * u);
+// 轉彎的路線：方向盤慢慢打、慢慢回，車頭才不會突然一折。x／z 是彎道長 1 公尺時，從終點往回數的位置
+const BEND = ((n: number) => { const x = [0], z = [0]; for (let i = 0; i < n; i++) { const a = (Math.PI / 2) * soft((i + 0.5) / n); x.push(x[i] + Math.cos(a) / n); z.push(z[i] + Math.sin(a) / n); } return { n, x, z, c: x[n] }; })(48);
+const ease = (left: number, far: number, near: number): number => { const u = Math.max(0, Math.min(1, (far - left) / (far - near))); return soft(u); };
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 
 function bandGeo(): THREE.BufferGeometry { // 地上的紅色警示斜紋
@@ -68,7 +71,7 @@ export class Hazards {
       const mark = mk(lib.models.violation[0], toon), ticket = mk(lib.models.ticket[0], toon), hook = mk(lib.models.hook[0], toon);
       const bd = new THREE.Mesh(band, glowMat); bd.frustumCulled = false; bd.renderOrder = 2; this.root.add(bd); bd.visible = false;
       root.visible = false; this.root.add(root);
-      this.list.push({ root, a, b, door, mark, ticket, hook, band: bd, used: false, state: "live", t: 0, d0: 0, k: 0, x: 0, lane: 0, lanes: [], hw: 0, hl: 0, y0: 0, y1: 0, death: null, fine: null, passed: false, horned: false, bumped: false, cross: null, doorSide: 0, doorT: 0, tossT: 0, tossFrom: new THREE.Vector3(), ry: 0, vx: 0, vy: 0, vz: 0, from: null, pull: 0, fall: false, flat: false, bob: 0, train: null, model: null });
+      this.list.push({ root, a, b, door, mark, ticket, hook, band: bd, used: false, state: "live", t: 0, d0: 0, k: 0, x: 0, lane: 0, lanes: [], hw: 0, hl: 0, y0: 0, y1: 0, death: null, fine: null, passed: false, horned: false, bumped: false, cross: null, doorSide: 0, doorT: 0, tossT: 0, tossFrom: new THREE.Vector3(), ry: 0, vx: 0, vy: 0, vz: 0, from: null, pull: 0, fall: false, flat: false, bob: 0, off: 0, train: null, model: null });
     }
     for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(undefined, toon); m.frustumCulled = false; m.visible = false; this.root.add(m); this.itemPool.push(m); }
   }
@@ -80,7 +83,7 @@ export class Hazards {
   private take(model: ModelKey, d: number, lane: number, k: number): Hazard | null {
     const h = this.list.find((q) => !q.used); if (!h) return null;
     const g = pick(this.lib.models[model]); h.a.geometry = h.b.geometry = g;
-    Object.assign(h, { used: true, state: "live", t: 0, d0: d, k, x: LANES[lane], lane, lanes: [lane], death: null, fine: null, passed: false, horned: false, bumped: false, cross: null, doorSide: 0, doorT: 0, tossT: 0, ry: 0, from: null, pull: 0, fall: false, flat: model === "pit", bob: 0, train: null, model, ...SIZES[model]! });
+    Object.assign(h, { used: true, state: "live", t: 0, d0: d, k, x: LANES[lane], lane, lanes: [lane], death: null, fine: null, passed: false, horned: false, bumped: false, cross: null, doorSide: 0, doorT: 0, tossT: 0, ry: 0, from: null, pull: 0, fall: false, flat: model === "pit", bob: 0, off: 0, train: null, model, ...SIZES[model]! });
     h.root.visible = true; h.root.rotation.set(0, 0, 0); h.a.rotation.set(0, 0, 0); h.b.rotation.set(0, 0, 0); h.root.scale.setScalar(1); h.a.position.set(0, 0, 0); h.b.visible = true; h.door.visible = h.mark.visible = h.ticket.visible = h.hook.visible = h.band.visible = false; return h;
   }
   spawn(s: Spawn, speed: number): void {
@@ -122,13 +125,14 @@ export class Hazards {
     this.time += dt; const blink = Math.floor(this.time * 7) % 2 === 0;
     for (const h of this.list) {
       if (!h.used) continue; const left = h.d0 - dist, r = h.root; h.t += dt;
-      if (h.state === "towed") { const u = h.t / TUNING.report.towTime; h.hook.visible = true; if (u < 0.35) { h.hook.position.set(0, h.y1 + 1.2 + (1 - u / 0.35) * 9, 0); } else { const w = (u - 0.35) / 0.65; r.position.y = w * w * 26; r.rotation.z = Math.sin(h.t * 9) * 0.16; r.rotation.y += dt * 2.5; h.b.visible = false; } r.position.z = -left * (1 + h.k * 0.25); if (u > 1.05) this.free(h); continue; }
+      if (h.state === "towed") { const u = h.t / TUNING.report.towTime; h.hook.visible = true; if (u < 0.35) { h.hook.position.set(0, h.y1 + 1.2 + (1 - u / 0.35) * 9, 0); } else { const w = (u - 0.35) / 0.65; r.position.y = w * w * 26; r.rotation.z = Math.sin(h.t * 9) * 0.16; r.rotation.y += dt * 2.5; h.b.visible = false; } r.position.z = -left * (1 + h.k * 0.25) + h.off; if (u > 1.05) this.free(h); continue; }
       if (h.state === "smashed") { r.position.x += h.vx * dt; r.position.y += h.vy * dt; r.position.z += h.vz * dt; h.vy -= 16 * dt; r.rotation.x += dt * 7; r.rotation.z += dt * 5 * Math.sign(h.vx); h.b.visible = false; if (h.t > 1.5) this.free(h); continue; }
       let z = this.zOf(h, dist);
-      if (h.cross) { // 切過斑馬線：直線穿越，或從車道轉進來；交會後煞停，不會再掃到旁邊的活路
-        const c = h.cross, raw = -left * c.k, s = raw > 0 ? TUNING.crossStop * (1 - Math.exp(-raw / TUNING.crossStop)) : raw; z = -left; let x = h.x + c.dir * s, ry = c.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        if (c.turn) { const Rr = 4.2, tx = 3.3, run = tx - Rr - h.x, back = -s - run; // back>0：還在轉彎前／中
-          if (back > 0) { const arc = (Rr * Math.PI) / 2; if (back < arc) { const a = back / Rr; x = tx - Rr + Math.sin(a) * Rr; z = -left - (1 - Math.cos(a)) * Rr; ry = -Math.PI / 2 + a; } else { x = tx; z = -left - Rr - (back - arc); ry = 0; } } }
+      if (h.cross) { // 切過斑馬線：直線穿越，或從車道轉進來。一路等速開走，不停；碰得到你的那一小段已經轉正，所以不會掃到旁邊的活路
+        const c = h.cross, s = -left * c.k; z = -left; let x = h.x + c.dir * s, ry = c.dir > 0 ? Math.PI / 2 : -Math.PI / 2, roll = 0;
+        if (c.turn) { const T = TUNING.turn, len = T.size / BEND.c, end = T.from - T.size, back = h.x - end - s; // back：離彎道終點還有幾公尺
+          if (back > 0) { const w = Math.min(1, back / len), i = w * BEND.n, j = Math.min(BEND.n - 1, Math.floor(i)), f = i - j; x = end + len * (BEND.x[j] + (BEND.x[j + 1] - BEND.x[j]) * f); z -= len * (BEND.z[j] + (BEND.z[j + 1] - BEND.z[j]) * f) + Math.max(0, back - len); ry += (Math.PI / 2) * soft(w); roll = -T.roll * 4 * w * (1 - w); } }
+        h.off = z + left; r.rotation.z = roll;
         r.position.set(x, 0, z); r.rotation.y = ry;
         h.band.visible = left > -1 && left < 34; h.band.position.set(h.x, 0.05, -left); const p = 0.55 + 0.45 * Math.sin(this.time * 13); h.band.scale.set(4.6, 1, 2.0 * p + 0.5);
       } else {
