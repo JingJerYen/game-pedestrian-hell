@@ -51,7 +51,7 @@ export const HELL_SHOPS: Shop[] = [
 ];
 
 export interface Court { no: string; name: string; line: string; tip?: string; touch?: string }
-// 十殿：name 是地獄名，line 是牌樓下的一句話
+// 前十個是第一趟（人間十殿），後八個是第二趟（往下走到第十八層）。name 是地獄名，line 是牌樓下的一句話
 export const COURTS: Court[] = [
   { no: "第一殿", name: "騎樓地獄", line: "人行道？那是停車場。", tip: "← → 換道　↑ 跳過矮的　↓ 滑過高的", touch: "左右滑＝換道　往上滑＝跳　往下滑＝滑過去" },
   { no: "第二殿", name: "違停地獄", line: "停一下而已。停了三年。", tip: "看到「違」字：按空白鍵檢舉拖走！", touch: "看到「違」字：點一下螢幕檢舉拖走！" },
@@ -63,6 +63,18 @@ export const COURTS: Court[] = [
   { no: "第八殿", name: "逆襲地獄", line: "騎上人行道，是因為趕時間。", tip: "小心後面！有機車騎上人行道" },
   { no: "第九殿", name: "大車地獄", line: "視線死角，是你死的那個角。" },
   { no: "第十殿", name: "閻王路口", line: "倒車請注意。倒車請注意。", tip: "看到「違」字就檢舉，三次吊銷他！" },
+  { no: "第十一層", name: "接送地獄", line: "接一下小孩。並排三排，也是一下。", tip: "停著的車會切出來，別站在地上的紅框裡" },
+  { no: "第十二層", name: "市場地獄", line: "菜籃車有絕對路權。", tip: "菜籃車和攤車會橫移，紅框是它要去的地方" },
+  { no: "第十三層", name: "廟會地獄", line: "神明出巡，行人迴避。", tip: "神轎可以滑過去：鑽轎底，保平安！" },
+  { no: "第十四層", name: "平交道地獄", line: "停。看。聽。跑。", tip: "火車來了！站到沒有紅線的那一半" },
+  { no: "第十五層", name: "颱風地獄", line: "風很大。公司說照常上班。", tip: "強風會把你吹偏一道，蹲下滑過去就不會" },
+  { no: "第十六層", name: "淹水地獄", line: "本市排水系統，運作正常。", tip: "水上有漩渦，底下就有坑" },
+  { no: "第十七層", name: "停電地獄", line: "路燈報修了，在排隊。", tip: "跟著路權幣和車燈走，暗的地方有東西" },
+  { no: "第十八層", name: "追車地獄", line: "以前你追他，今天他追你。", tip: "聽到音樂了嗎？他在你後面" },
+];
+export const BOSSES = [
+  { no: "魔王現身", name: "閻王砂石車", line: "倒車請注意。請注意倒車。", icon: "照" },
+  { no: "垃圾不落地", name: "索命垃圾車", line: "給愛麗絲。給你。", icon: "丟" },
 ];
 
 export interface CharText { name: string; tag: string; desc: string }
@@ -82,7 +94,7 @@ export const TICKETS = {
   boss: ["超載", "闖紅燈", "未停讓行人"],
 };
 
-export type DeathKind = "car" | "turn" | "scooter" | "rear" | "door" | "bus" | "trip" | "boss";
+export type DeathKind = "car" | "turn" | "scooter" | "rear" | "door" | "bus" | "trip" | "boss" | "pull" | "parade" | "train" | "boat" | "garbage";
 // 死因欄
 export const DEATH_CAUSE: Record<DeathKind, string[]> = {
   car: ["與直行車輛發生「互動」", "行走於車道（因人行道已滿）"],
@@ -93,6 +105,16 @@ export const DEATH_CAUSE: Record<DeathKind, string[]> = {
   bus: ["位於大型車之視線死角", "未向公車揮手致意"],
   trip: ["連續絆倒於人行道障礙物", "人行道上有路"],
   boss: ["未注意「倒車請注意」", "擋到閻王倒車"],
+  pull: ["並排車輛起步，擋到接小孩的路", "以為停著的車不會動"],
+  parade: ["未迴避神明出巡", "被三太子踩到腳"],
+  train: ["停了，看了，聽了，沒有跑", "與區間車發生「互動」"],
+  boat: ["於馬路上遭船隻撞擊", "淹水時未改走水路"],
+  garbage: ["被當成一般垃圾收走", "未依規定分類"],
+};
+// 這幾種死法，駕駛有固定說詞
+export const DRIVER_LINES: Partial<Record<DeathKind, string[]>> = {
+  trip: ["「不是我放的。」"], train: ["「我不能轉彎。」", "「誤點了，趕時間。」"], parade: ["「神明的意思。」"],
+  boat: ["「這裡是馬路？」"], garbage: ["「垃圾不落地。」", "「我以為是一袋。」"],
 };
 export const DRIVER_SAYS = [
   "「我沒看到。」", "「他自己衝出來的。」", "「我只是停一下。」", "「我有打方向燈啊。」", "「陽光太刺眼。」",
@@ -115,6 +137,11 @@ export const SMASH = ["碰！", "啪！", "飛啊！", "讓開！", "路權！"]
 
 export const MOM_START = ["幫我去巷口買醬油", "五分鐘就回來", "走路小心"];
 export const MOM_END = ["怎麼去那麼久", "你買這個是醬油", "我要的是醬油膏", "再去一趟"];
+export const MOM_START2 = ["順便把垃圾拿去丟", "三袋，不要漏掉", "這次走下面，比較近"];
+export const MOM_END2 = ["太慢了", "我叫外送了", "他說找不到我們家", "你去巷口帶他一下"];
+export const ME_END = ["買到了", "垃圾丟了，醬油膏也買了"];
+export const BUTTON = { report: "檢舉", dump: "丟！" }; // 右下角按鈕
+export const ELEMENTS = { gustLeft: "← 強風", gustRight: "強風 →", held: "站穩了！", splash: "被噴到", bless: "鑽轎底　保平安", dump: ["一般垃圾　收！", "廚餘　收！", "資源回收　收！"], dumpLate: "還沒開口", pit: "撲通", aim: "他要衝了！離開紅框", open: "開口了！按空白鍵把垃圾丟進去", openTouch: "開口了！點螢幕把垃圾丟進去" };
 export const LOOP_NAME = (n: number): string => (n <= 0 ? "" : `第 ${n + 1} 趟`);
 
 // 路上的布條、看板、告示

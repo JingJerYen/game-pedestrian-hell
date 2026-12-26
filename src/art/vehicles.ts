@@ -3,15 +3,16 @@
 import { Sculpt } from "../gfx/sculpt";
 import type { SignArt } from "./signs";
 
-const DARK = 0x2a2633, GLASS = 0x34506b, SHINE = 0xbfe4f2, CHROME = 0xd9dde2, RUBBER = 0x24212b;
+export const DARK = 0x2a2633, GLASS = 0x34506b;
+const SHINE = 0xbfe4f2, CHROME = 0xd9dde2, RUBBER = 0x24212b;
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 
-function wheel(s: Sculpt, x: number, z: number, r = 0.34, w = 0.24): void {
+export function wheel(s: Sculpt, x: number, z: number, r = 0.34, w = 0.24): void {
   s.cyl(x, r, z, r, w, RUBBER, { axis: "x", seg: 12 });
   s.cyl(x + Math.sign(x) * 0.03, r, z, r * 0.55, w, CHROME, { axis: "x", seg: 8, ink: 0.7 });
 }
 // 車臉：z 是前緣、y 是車燈高度、w 車寬
-function face(s: Sculpt, art: SignArt, z: number, y: number, w: number, big = 1): void {
+export function face(s: Sculpt, art: SignArt, z: number, y: number, w: number, big = 1): void {
   const ex = w * 0.31, ew = 0.27 * big, eh = 0.15 * big;
   for (const m of [-1, 1]) {
     // 眼睛：內低外高＝兇
@@ -31,11 +32,11 @@ function face(s: Sculpt, art: SignArt, z: number, y: number, w: number, big = 1)
   for (let i = 0; i < 6; i++) { const x = -mw * 0.4 + (i * mw * 0.8) / 5.6; s.face([x, my + mh * 0.42, z + 0.03], [x + mw * 0.1, my + mh * 0.42, z + 0.03], [x + mw * 0.1, my + mh * 0.96, z + 0.03], [x, my + mh * 0.96, z + 0.03], 0xffffff); }
   s.panel(0, my - 0.2 * big, z + 0.05, 0.46, 0.17, pick(art.plates), { ink: 0.6 });
 }
-function tail(s: Sculpt, art: SignArt, z: number, y: number, w: number): void {
+export function tail(s: Sculpt, art: SignArt, z: number, y: number, w: number): void {
   for (const m of [-1, 1]) s.box(m * w * 0.36, y - 0.1, z, w * 0.18, 0.22, 0.06, 0xff3b30, { glow: 1 });
   s.at(0, 0, z - 0.04, () => s.panel(0, y - 0.3, 0, 0.46, 0.17, pick(art.plates), { ink: 0.6 }), Math.PI);
 }
-function horns(s: Sculpt, y: number, z: number, x: number, r = 1): void {
+export function horns(s: Sculpt, y: number, z: number, x: number, r = 1): void {
   for (const m of [-1, 1]) s.at(m * x, y, z, () => { s.cyl(0, 0, 0, 0.13 * r, 0.3 * r, 0xf2e3c0, { r2: 0.08 * r, seg: 7 }); s.at(0, 0.28 * r, 0, () => s.cyl(0, 0, 0, 0.08 * r, 0.32 * r, 0xf2e3c0, { r2: 0.005, seg: 7 }), 0, 0, m * 0.7); }, 0, 0, -m * 0.7);
 }
 const shine = (s: Sculpt, x: number, y0: number, z0: number, y1: number, z1: number, w: number): void => {
@@ -114,7 +115,7 @@ export function bus(s: Sculpt, art: SignArt, o: CarOpts = {}): void {
 }
 
 // 機車（停著的，或加 rider 變成騎士）
-export function scooter(s: Sculpt, art: SignArt, o: { color?: number; rider?: "none" | "food" | "uncle" | "lady"; horns?: boolean; lite?: boolean } = {}): void {
+export function scooter(s: Sculpt, art: SignArt, o: { color?: number; rider?: "none" | "food" | "uncle" | "lady"; horns?: boolean; lite?: boolean; kid?: boolean } = {}): void {
   const col = o.color ?? pick([0xe4483c, 0xf4f1ea, 0x2fa38f, 0x3a6ec2, 0x3b3946, 0xf2a03d, 0x9ed0c0]), k = o.lite ? 0.8 : 1;
   for (const z of [0.62, -0.58]) { s.cyl(0, 0.25, z, 0.25, 0.13, RUBBER, { axis: "x", seg: o.lite ? 7 : 10, ink: k }); if (!o.lite) s.cyl(0, 0.25, z, 0.12, 0.16, CHROME, { axis: "x", seg: 7, ink: 0 }); }
   s.extrude([[-0.86, 0.5], [-0.8, 0.78], [-0.1, 0.8], [0, 0.62], [-0.1, 0.32], [-0.6, 0.3]], 0, 0.34, col, { ink: k });
@@ -137,6 +138,7 @@ export function scooter(s: Sculpt, art: SignArt, o: { color?: number; rider?: "n
     s.box(0, 1.5, 0.07, 0.2, 0.1, 0.05, 0xffffff, { ink: 0.6 }); // 口罩
     if (food) s.box(0, 0.94, -0.72, 0.66, 0.62, 0.56, 0xff4f8b, { faces: { pz: art.misc.delivery, nz: art.misc.delivery, px: art.misc.delivery, nx: art.misc.delivery } });
     else if (o.rider === "uncle") s.box(0, 0.92, -0.72, 0.4, 0.3, 0.36, 0x4a4754);
+    else if (o.kid) { s.box(0, 0.34, 0.2, 0.26, 0.5, 0.2, 0x24468f); s.box(0, 0.8, 0.2, 0.32, 0.4, 0.24, 0xffffff); s.ball(0, 1.32, 0.2, 0.2, 0.2, 0.2, 0xffcfa3, { seg: 9 }); s.ball(0, 1.38, 0.2, 0.23, 0.2, 0.23, 0xffd21f, { yMin: 0, seg: 9 }); s.box(0, 0.9, -0.56, 0.42, 0.44, 0.2, 0xe4322b, { faces: { nz: art.misc.school } }); } // 小孩站前面，書包背後面
     else s.box(0, 0.36, 0.14, 0.3, 0.4, 0.3, 0xffffff, { faces: { px: art.misc.kaso, nx: art.misc.kaso } });
     if (o.horns) horns(s, 1.9, -0.16, 0.16, 0.6);
   }

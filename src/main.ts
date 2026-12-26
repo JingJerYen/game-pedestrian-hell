@@ -4,6 +4,7 @@ import { Library } from "./art/library";
 import { Music } from "./audio/music";
 import { Synth } from "./audio/synth";
 import { loadFonts } from "./gfx/fonts";
+import { Mirror } from "./gfx/mirror";
 import { updatePalette } from "./gfx/palettes";
 import { Sky } from "./gfx/sky";
 import { U } from "./gfx/toon";
@@ -11,16 +12,19 @@ import { Fx } from "./play/fx";
 import { Game } from "./play/game";
 import { bindInput } from "./play/input";
 import { World } from "./play/world";
-import { CHARS, TUNING as T } from "./tuning";
+import { COURTS } from "./content";
+import { CHARS, TRIPS, TUNING as T } from "./tuning";
 import { setupInstall } from "./ui/install";
 import { challenge, shareVerdict } from "./ui/share";
 import { Ui } from "./ui/ui";
 
 THREE.ColorManagement.enabled = false; // 所有顏色都是直接畫上去的 sRGB，不做線性轉換
-interface Save { best: number; court: number; char: string; muted: boolean }
+interface Save { best: number; court: number; char: string; muted: boolean; v?: number }
 const KEY = "pedestrian-hell-2";
 const save: Save = { best: 0, court: 0, char: "boy", muted: false };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) ?? "{}")); } catch { /* 無痕模式：不存 */ }
+if (!save.v && save.court >= TRIPS[0].last) save.court = TRIPS[1].first; // 舊存檔已經走到第十殿的人，新的八層直接可以選
+save.v = 2;
 const persist = (): void => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
 
 const ui = new Ui();
@@ -35,16 +39,16 @@ async function boot(): Promise<void> {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; document.getElementById("stage")!.append(renderer.domElement);
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, 0.1, 400), sky = new Sky(), world = new World(lib), fx = new Fx();
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, 0.1, 400), sky = new Sky(), world = new World(lib), fx = new Fx(), mirror = new Mirror();
   const v = new THREE.Vector3(); const project = (x: number, y: number, z: number): [number, number] => { v.set(x, y, z).project(cam); return [v.x * 0.5 + 0.5, 0.5 - v.y * 0.5]; };
   const snd = new Synth(), music = new Music(snd); snd.muted = save.muted; ui.muted(save.muted);
   const game = new Game(lib, ui, world, fx, snd, music, project, (score, court) => {
     save.court = Math.max(save.court, court); ui.maxCourt = save.court; const rec = score > save.best; if (rec) save.best = score; persist(); return rec;
   });
-  scene.add(sky.mesh, world.root, game.hz.root, game.boss.root, game.player.root, fx.root);
+  scene.add(sky.mesh, world.root, game.hz.root, ...game.bosses.map((b) => b.root), game.player.root, fx.root);
   world.prewarm(renderer);
 
-  ui.char = CHARS[save.char] ? save.char : "boy"; ui.maxCourt = Math.min(9, save.court);
+  ui.char = CHARS[save.char] ? save.char : "boy"; ui.maxCourt = Math.min(COURTS.length - 1, save.court);
   const home = (): void => { snd.suspend(false); ui.from = Math.min(ui.from, ui.maxCourt); ui.menu(save.best); game.title(ui.from); };
   const start = (): void => { snd.unlock(); save.char = ui.char; persist(); game.player.setChar(ui.char); game.start(ui.from); };
   const mute = (): void => { save.muted = !save.muted; snd.unlock(); snd.setMuted(save.muted); ui.muted(save.muted); persist(); };
@@ -83,6 +87,7 @@ async function boot(): Promise<void> {
     const real = Math.min(0.12, (now - last) / 1000); last = now; fps += (1 / Math.max(real, 0.001) - fps) * 0.05;
     let left = real; while (left > 0) { const dt = Math.min(left, 1 / 50); game.update(dt); left -= dt; }
     U.uTime.value += real; updatePalette(game.state === "paused" ? 0 : real); camera(real); renderer.render(scene, cam);
+    mirror.draw(renderer, scene, real, game.boss.behind && (game.state === "run" || game.state === "paused"), game.player.x, () => { world.behindOnly(true); sky.update(1, 0.56, 0); }, () => { world.behindOnly(false); });
     if (real > 0.027) slowFrames++; else slowFrames = Math.max(0, slowFrames - 1); if (slowFrames > 90 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); slowFrames = 0; resize(); } // 跑不動就自動降解析度
     dbg.classList.toggle("hidden", !debug); if (debug) dbg.textContent = `fps ${fps.toFixed(0)}  ratio ${ratio.toFixed(2)}\nstate ${game.state}  court ${game.court + 1}\ndist ${game.dist.toFixed(0)}  speed ${game.speed.toFixed(1)}\nlane ${game.player.lane}  y ${game.player.y.toFixed(2)}\nhazards ${game.hz.count}  coins ${game.hz.coins.length}\ncalls ${renderer.info.render.calls}  tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k`;
   };

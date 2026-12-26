@@ -14,7 +14,9 @@ export class Synth {
     this.noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = this.noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   setMuted(m: boolean): void { this.muted = m; if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : TUNING.audio.master, this.ctx.currentTime, 0.03); }
-  muffle(on: boolean): void { if (this.ctx) this.lp.frequency.setTargetAtTime(on ? 480 : 18000, this.ctx.currentTime, on ? 0.08 : 0.25); }
+  private open = 18000; // 平常音樂多亮；停電時整個悶掉
+  muffleMusic(on: boolean): void { this.open = on ? 760 : 18000; this.muffle(false); }
+  muffle(on: boolean): void { if (this.ctx) this.lp.frequency.setTargetAtTime(on ? 480 : this.open, this.ctx.currentTime, on ? 0.08 : 0.25); }
   suspend(on: boolean): void { if (this.ctx) void (on ? this.ctx.suspend() : this.ctx.resume()); }
 
   tone(f: number, dur: number, o: { type?: OscillatorType; v?: number; to?: number; at?: number; bus?: GainNode; a?: number; detune?: number; vib?: number } = {}): void {
@@ -52,4 +54,15 @@ export class Synth {
   ding(): void { this.tone(1568, 0.09, { type: "sine", v: 0.2 }); this.tone(1175, 0.2, { type: "sine", v: 0.2, at: this.now + 0.09 }); }
   ui(): void { this.tone(660, 0.06, { v: 0.1 }); this.tone(990, 0.08, { v: 0.1, at: this.now + 0.05 }); }
   revive(): void { [0, 3, 7, 10, 12].forEach((s, i) => this.tone(294 * 2 ** (s / 12), 0.3, { type: "triangle", v: 0.2, at: this.now + i * 0.07 })); }
+  // ── 第二趟 ──
+  bell(): void { this.tone(1865, 0.26, { type: "sine", v: 0.1 }); this.tone(2489, 0.2, { type: "sine", v: 0.06, at: this.now + 0.16 }); } // 平交道的噹噹
+  trainHorn(): void { for (const f of [311, 370, 466]) this.tone(f, 1.1, { type: "sawtooth", v: 0.07, a: 0.06 }); }
+  private rumbleAt = 0;
+  rumble(): void { if (this.now < this.rumbleAt) return; this.rumbleAt = this.now + 0.13; this.noise(0.2, 130, { v: 0.7, type: "lowpass" }); this.tone(74, 0.09, { type: "sine", v: 0.3 }); }
+  cracker(): void { this.noise(0.05, 2600 + Math.random() * 2600, { v: 0.34 }); }
+  wind(): void { this.noise(1.7, 380, { v: 0.5, to: 1500, q: 2.4 }); this.noise(1.4, 900, { v: 0.22, to: 2600, q: 5, at: this.now + 0.3 }); }
+  splash(): void { this.noise(0.5, 1500, { v: 0.5, to: 380 }); this.noise(0.24, 4200, { v: 0.2, at: this.now + 0.08 }); }
+  zap(): void { this.noise(0.24, 5200, { v: 0.3, to: 900, q: 3 }); this.tone(96, 0.4, { type: "sawtooth", v: 0.1 }); }
+  toss(): void { this.noise(0.18, 900, { v: 0.3, to: 2200 }); this.noise(0.26, 260, { v: 0.9, type: "lowpass", at: this.now + 0.36 }); [0, 4, 7, 12].forEach((s, i) => this.tone(659 * 2 ** (s / 12), 0.13, { v: 0.1, at: this.now + 0.4 + i * 0.06 })); }
+  roar(): void { this.tone(88, 0.9, { type: "sawtooth", v: 0.3, to: 190 }); this.noise(0.8, 220, { v: 0.8, type: "lowpass", to: 700 }); }
 }

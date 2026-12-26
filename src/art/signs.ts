@@ -12,7 +12,8 @@ export interface SignArt {
 }
 export type MiscKey =
   | "coin" | "violation" | "ticket" | "borrow" | "delivery" | "transformer" | "work" | "detour" | "charm" | "boba" | "incense"
-  | "camera" | "grocery" | "groceryV" | "busface" | "truckBoard" | "noPark" | "greenman" | "redman" | "kaso" | "school" | "gate" | "bossFace" | "bossTail" | "taxi" | "private" | "cloth" | "gravel" | "recycle";
+  | "camera" | "grocery" | "groceryV" | "busface" | "truckBoard" | "noPark" | "greenman" | "redman" | "kaso" | "school" | "gate" | "bossFace" | "bossTail" | "taxi" | "private" | "cloth" | "gravel" | "recycle"
+  | "kinder" | "slow" | "guard" | "cheap" | "fresh" | "clothes" | "fairBanner" | "ling" | "deity" | "stopLook" | "trainFace" | "trainSide" | "outage" | "help" | "pump" | "tape" | "trashSide" | "elise" | "dump" | "noTrash" | "swirl" | "festoon";
 
 let seed = 7;
 const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -177,6 +178,32 @@ export function buildSigns(a: Atlas): SignArt {
       for (let i = 0; i < 9; i++) { const x = 30 + (i % 3) * 88 + (Math.floor(i / 3) % 2) * 34, y = 28 + Math.floor(i / 3) * 58; c.fillStyle = "#1c8a4a"; c.beginPath(); c.ellipse(x + 24, y + 12, 18, 8, 0.6, 0, 7); c.ellipse(x - 24, y - 8, 18, 8, 0.6, 0, 7); c.fill(); for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? "#ffb7cf" : "#fff"; c.beginPath(); c.arc(x + Math.cos(k * 1.047) * 13, y + Math.sin(k * 1.047) * 13, 11, 0, 7); c.fill(); } c.fillStyle = "#ffd23f"; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); }
     }],
     gravel: [100, 100, (c, w, h) => { c.fillStyle = "#8d8577"; c.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { c.fillStyle = ["#6f675b", "#b0a797", "#4d463e"][i % 3]; c.beginPath(); c.arc(rnd() * w, rnd() * h, 4 + rnd() * 5, 0, 7); c.fill(); } }],
+    // ── 第二趟 ──
+    kinder: [300, 70, (c, w, h) => { inkRect(c, 0, 0, w, h, "#fff", 5); fitText(c, "小天使幼兒園", 10, 8, w - 20, h - 16, FONT.round, "#e4322b", { squeeze: true }); }],
+    slow: [130, 150, (c, w, h) => { inkRect(c, 0, 0, w, h, "#ffd21f", 7); fitText(c, "慢", 14, 6, w - 28, 92, FONT.black, INK); fitText(c, "學童", 16, 98, w - 32, 42, FONT.black, "#d3161c", { squeeze: true }); }],
+    guard: [260, 90, (c, w, h) => { inkRect(c, 0, 0, w, h, "#ffd21f", 6); c.fillStyle = "#d3161c"; c.fillRect(0, h * 0.72, w, h * 0.16); fitText(c, "導護　停", 12, 6, w - 24, 56, FONT.black, "#17479e", { squeeze: true }); }],
+    cheap: [170, 90, (c, w, h) => { inkRect(c, 0, 0, w, h, "#e9c98a", 5); fitText(c, "全部10元", 8, 10, w - 16, h - 20, FONT.brush, "#d3161c", { squeeze: true }); }],
+    fresh: [170, 90, (c, w, h) => { inkRect(c, 0, 0, w, h, "#0d6fb8", 5); fitText(c, "現撈仔", 8, 8, w - 16, h - 16, FONT.title, "#fff24a", { squeeze: true }); }],
+    clothes: [260, 150, (c, w, h) => { c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); ["#ff5a4d", "#2fb8a0", "#ffd23f", "#8a5ad0", "#ff8fb8"].forEach((k, i) => { const x = i * 52; c.fillStyle = k; c.beginPath(); c.moveTo(x + 4, 12); c.lineTo(x + 48, 12); c.lineTo(x + 52, 54); c.lineTo(x + 42, 56); c.lineTo(x + 42, h); c.lineTo(x + 10, h); c.lineTo(x + 10, 56); c.lineTo(x, 54); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); }); inkRect(c, 70, 62, 120, 52, "#fff24a", 5); fitText(c, "一件100", 76, 68, 108, 40, FONT.black, "#d3161c", { squeeze: true }); }],
+    fairBanner: [420, 96, (c, w, h) => { inkRect(c, 0, 0, w, h, "#d3161c", 6); c.strokeStyle = "#ffcf3f"; c.lineWidth = 5; c.strokeRect(12, 12, w - 24, h - 24); fitText(c, "閤境平安", 30, 14, w - 60, h - 28, FONT.brush, "#ffdf6b", { squeeze: true }); }],
+    ling: [100, 120, (c, w, h) => { inkRect(c, 0, 0, w, h, "#ffcf3f", 6); fitText(c, "令", 12, 16, w - 24, h - 32, FONT.brush, "#8f1016"); }],
+    deity: [220, 100, (c, w, h) => { inkRect(c, 0, 0, w, h, "#8f1016", 6); c.strokeStyle = "#ffcf3f"; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20); fitText(c, "南天宮", 20, 16, w - 40, h - 32, FONT.brush, "#ffdf6b", { squeeze: true }); }],
+    stopLook: [240, 90, (c, w, h) => { hazard(c, 0, 0, w, h, "#ffd21f", INK, 20); inkRect(c, 20, 12, w - 40, h - 24, "#fff", 5); fitText(c, "停看聽", 28, 16, w - 56, h - 32, FONT.black, "#d3161c", { squeeze: true }); }],
+    trainFace: [260, 70, (c, w, h) => { c.fillStyle = "#120f1a"; c.fillRect(0, 0, w, h); fitText(c, "區間　往投胎", 10, 8, w - 20, h - 16, FONT.black, "#ffb000", { squeeze: true }); }],
+    trainSide: [520, 150, (c, w, h) => { // 車窗：一排被擠扁的通勤臉
+      c.fillStyle = "#e9edf0"; c.fillRect(0, 0, w, h); c.fillStyle = "#1f57b5"; c.fillRect(0, 112, w, 38); c.fillStyle = "#ffcf3f"; c.fillRect(0, 104, w, 8);
+      for (let i = 0; i < 4; i++) { const x = 14 + i * 128; inkRect(c, x, 14, 104, 74, "#ffe9b0", 6); for (let k = 0; k < 4; k++) { const px = x + 16 + k * 24, py = 54 + (k % 2) * 10; c.fillStyle = ["#3b3f55", "#e4322b", "#2fa38f", "#8a5ad0"][(i + k) % 4]; c.fillRect(px - 11, py + 14, 22, 30); c.fillStyle = "#ffd3ac"; c.beginPath(); c.arc(px, py, 14, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); c.fillStyle = INK; c.fillRect(px - 8, py - 3, 5, 3); c.fillRect(px + 3, py - 3, 5, 3); } c.lineWidth = 6; c.strokeStyle = INK; c.strokeRect(x, 14, 104, 74); }
+    }],
+    outage: [200, 150, (c, w, h) => { inkRect(c, 0, 0, w, h, "#fff", 6); c.fillStyle = "#17479e"; c.fillRect(0, 0, w, 44); fitText(c, "停電公告", 10, 4, w - 20, 38, FONT.black, "#fff", { squeeze: true }); fitText(c, "何時復電", 14, 54, w - 28, 38, FONT.black, INK, { squeeze: true }); fitText(c, "看緣分", 14, 98, w - 28, 42, FONT.brush, "#d3161c", { squeeze: true }); }],
+    help: [240, 120, (c, w, h) => { inkRect(c, 0, 0, w, h, "#fffdf2", 5); fitText(c, "救命", 16, 6, w - 32, 78, FONT.brush, "#d3161c", { squeeze: true }); fitText(c, "還要上班", 40, 84, w - 80, 30, FONT.brush, INK, { squeeze: true }); }],
+    pump: [320, 90, (c, w, h) => { inkRect(c, 0, 0, w, h, "#ffe14d", 6); fitText(c, "抽水中 勿催", 14, 12, w - 28, h - 24, FONT.black, "#17479e", { squeeze: true }); }],
+    tape: [420, 60, (c, w, h) => { hazard(c, 0, 0, w, h, "#ffd21f", INK, 24); inkRect(c, 90, 6, 240, h - 12, "#ffd21f", 4); fitText(c, "禁止通行", 100, 8, 220, h - 16, FONT.black, "#d3161c", { squeeze: true }); }],
+    trashSide: [500, 120, (c, w, h) => { inkRect(c, 0, 0, w, h, "#ffe14d", 0); c.fillStyle = "#17904d"; c.fillRect(0, h - 18, w, 18); fitText(c, "垃圾不落地", 18, 8, w - 36, h - 34, FONT.title, "#d3161c", { stroke: "#fff", sw: 10, squeeze: true }); }],
+    elise: [300, 80, (c, w, h) => { c.fillStyle = "#120f1a"; c.fillRect(0, 0, w, h); fitText(c, "給愛麗絲", 12, 8, w - 24, h - 16, FONT.black, "#8dff3a", { squeeze: true }); }],
+    dump: [128, 128, (c, w, h) => { c.fillStyle = "#17904d"; c.fillRect(0, 0, w, h); c.strokeStyle = "#fff"; c.lineWidth = 8; c.strokeRect(9, 9, w - 18, h - 18); fitText(c, "丟", 14, 14, 100, 100, FONT.black, "#fff"); }],
+    noTrash: [420, 96, (c, w, h) => { inkRect(c, 0, 0, w, h, "#17904d", 6); fitText(c, "今日不收 明日請早", 14, 14, w - 28, h - 28, FONT.black, "#fff24a", { squeeze: true }); }],
+    swirl: [160, 160, (c, w, h) => { c.fillStyle = "#3a3222"; c.fillRect(0, 0, w, h); c.lineCap = "round"; for (const [r0, col, lw] of [[0, "#8f8460", 15], [2.1, "#fffdf0", 8], [4.2, "#8f8460", 11]] as const) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let i = 0; i <= 60; i++) { const a = r0 + i * 0.16, r = 6 + i * 1.15; const x = 80 + Math.cos(a) * r, y = 80 + Math.sin(a) * r; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); } }],
+    festoon: [420, 70, (c, w, h) => { c.fillStyle = "#d3161c"; c.fillRect(0, 0, w, h); for (let i = 0; i < 7; i++) { c.fillStyle = i % 2 ? "#ffcf3f" : "#ff8a1f"; c.beginPath(); c.moveTo(i * 60, h); c.lineTo(i * 60 + 30, 22); c.lineTo(i * 60 + 60, h); c.fill(); } c.fillStyle = "#ffdf6b"; c.fillRect(0, 0, w, 10); }],
     recycle: [160, 120, (c, w, h) => { inkRect(c, 0, 0, w, h, "#17904d", 5); fitText(c, "資源回收", 10, 12, w - 20, 52, FONT.black, "#fff", { squeeze: true }); fitText(c, "舊衣 紙類", 14, 70, w - 28, 34, FONT.black, "#ffe14d"); }],
   };
   const misc = {} as Record<MiscKey, Region>;

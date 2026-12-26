@@ -3,8 +3,12 @@ import * as THREE from "three";
 import { CHARS, LANES, LANE_COUNT, TUNING } from "../tuning";
 import type { SignArt } from "../art/signs";
 import { Rig } from "../art/characters";
+import { bag } from "../art/heavy";
+import { Sculpt } from "../gfx/sculpt";
+import { toon } from "../gfx/toon";
 
 export type Action = "left" | "right" | "jump" | "slide";
+const HOLD = [[0.52, 0.98, 0.12], [-0.52, 0.98, 0.12], [0.62, 0.86, 0.42]] as const; // 三袋垃圾提在哪裡
 export class Player {
   readonly root = new THREE.Group();
   id = "boy";
@@ -18,7 +22,8 @@ export class Player {
   private rigs = new Map<string, Rig>();
   private readonly green: Rig;
   private time = 0;
-  constructor(private readonly art: SignArt) { this.green = new Rig("greenman", art); this.green.root.visible = false; this.root.add(this.green.root); this.setChar("boy"); }
+  bags = 0; private readonly bagMesh: THREE.Mesh[] = []; // 第二趟提著的垃圾
+  constructor(private readonly art: SignArt) { for (const c of [0x3aa0e0, 0xff8fb8, 0x2fae5a]) { const s = new Sculpt(); s.at(0, -0.62, 0, () => bag(s, c), 0, 0, 0, 0.62); const m = new THREE.Mesh(s.build(), toon); m.frustumCulled = false; this.bagMesh.push(m); this.root.add(m); } this.green = new Rig("greenman", art); this.green.root.visible = false; this.root.add(this.green.root); this.setChar("boy"); }
   get stat() { return CHARS[this.id]; }
   get rig(): Rig { return this.rigs.get(this.id)!; }
   setChar(id: string): void {
@@ -74,9 +79,10 @@ export class Player {
       rig.pose(!running ? "idle" : this.airborne ? "jump" : this.sliding ? "slide" : "run", dt, speed);
     }
     r.scale.setScalar(this.stat.size * (1 + this.giant * 0.4));
+    this.bagMesh.forEach((m, i) => { m.visible = i < this.bags && !this.fly && this.giant < 0.02 && !(this.invincible > 0 && Math.floor(this.time * 14) % 2 === 0); if (!m.visible) return; const [x, y, z] = HOLD[i], sw = Math.sin(this.time * 11 + i * 2) * 0.09; m.position.set(x * this.stat.size + lean, (y + this.y) * this.stat.size - (this.sliding ? 0.3 : 0), z); m.rotation.set(sw * 2, 0, x > 0 ? 0.1 + sw : -0.1 + sw); });
     const big = this.giant > 0.02; g.visible = big; r.visible = !big && !(this.invincible > 0 && !this.fly && Math.floor(this.time * 14) % 2 === 0);
     if (big) { g.scale.setScalar(1 + (TUNING.fever.scale - 1) * this.giant); g.position.y = this.y; g.rotation.z = lean; this.green.pose(running ? (this.airborne ? "jump" : "run") : "idle", dt, speed * 0.55); }
     return done;
   }
-  showcase(dt: number, wave: boolean): void { this.root.position.set(this.x, 0, 0); this.rig.root.visible = true; this.green.root.visible = false; this.rig.pose(wave ? "wave" : "idle", dt, 0); }
+  showcase(dt: number, wave: boolean): void { this.root.position.set(this.x, 0, 0); this.rig.root.visible = true; this.green.root.visible = false; for (const m of this.bagMesh) m.visible = false; this.rig.pose(wave ? "wave" : "idle", dt, 0); }
 }

@@ -5,8 +5,15 @@ import { shadowMat, toon } from "../gfx/toon";
 import { LANES, TUNING } from "../tuning";
 import type { Hazards } from "./hazards";
 
-export class Boss {
-  readonly root = new THREE.Group();
+// 兩隻魔王共用的樣子，game.ts 只認這個
+export type BossEvent = "beep" | "throw" | "expose" | "gone" | "aim" | "lunge" | null;
+export interface BossLike {
+  readonly root: THREE.Group; readonly kind: number; readonly maxHp: number; state: "off" | "arrive" | "fight" | "towed"; hp: number; exposed: number; readonly behind: boolean;
+  start(lane: number): void; stop(): void; hit(from: THREE.Vector3): boolean; rams(x: number): boolean;
+  update(dt: number, dist: number, hz: Hazards, paused: boolean, lane: number): BossEvent;
+}
+export class Boss implements BossLike {
+  readonly root = new THREE.Group(); readonly kind = 0; readonly maxHp = TUNING.boss.hp; readonly behind = false;
   readonly mark: THREE.Mesh; private readonly hook: THREE.Mesh; private readonly body: THREE.Group;
   state: "off" | "arrive" | "fight" | "towed" = "off";
   hp = TUNING.boss.hp; exposed = 0;
@@ -21,9 +28,10 @@ export class Boss {
   stop(): void { this.state = "off"; this.root.visible = false; }
   hit(): boolean { this.exposed = 0; this.hurt = 0.6; this.hp--; this.exposeT = 0; if (this.hp <= 0) { this.state = "towed"; this.t = 0; } return this.hp <= 0; }
   // 回傳這一刻該發的聲音
-  update(dt: number, dist: number, hz: Hazards, paused: boolean): "beep" | "throw" | "expose" | "gone" | null {
+  rams(): boolean { return false; }
+  update(dt: number, dist: number, hz: Hazards, paused: boolean): BossEvent {
     if (this.state === "off") return null;
-    this.t += dt; let ev: "beep" | "throw" | "expose" | "gone" | null = null; const B = TUNING.boss, time = this.t;
+    this.t += dt; let ev: BossEvent = null; const B = TUNING.boss, time = this.t;
     if (this.state === "towed") {
       this.hook.visible = true; this.mark.visible = false; const u = this.t;
       this.hook.position.set(0, 5 + Math.max(0, 1 - u / 0.8) * 22, 0); this.hook.scale.setScalar(2.2);

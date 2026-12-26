@@ -1,6 +1,7 @@
 // 全遊戲唯一的一套著色器：平塗色塊＋兩段明暗＋墨線＋分層霧＋世界彎曲。
 // 街屋、車、人、道具全部用同一個 material，所以畫風一定一致——這是重做的核心決定。
 import * as THREE from "three";
+import { TUNING } from "../tuning";
 
 // 所有 material 共用同一組 uniform 物件，換殿（換天色）只要改這裡一次
 export const U = {
@@ -19,7 +20,26 @@ export const U = {
   uDot: { value: 5 }, // 網點大小（螢幕像素，隨 pixelRatio 調）
   uSigns: { value: null as THREE.Texture | null },
   uWalls: { value: null as THREE.Texture | null },
+  // 停電：只有手電筒、車燈、火花照得到的地方看得見
+  uDark: { value: 0 }, uSpark: { value: 0 }, uMe: { value: 0 }, // 有多暗、火花多亮、主角的 x
+  uTorch: { value: new THREE.Vector4(TUNING.dark.near, TUNING.dark.far, TUNING.dark.spread, TUNING.dark.ambient) }, uBeam: { value: TUNING.dark.beam },
+  uLamps: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 9999, 1, 0)) }, // 車燈：x、z、朝哪邊（±1）、車頭角度
 };
+// 某個位置有多亮（0~1）。w 是世界座標的 xz；沒停電時一律 1
+export const LAMP = /* glsl */ `
+  uniform float uDark, uSpark, uMe, uBeam; uniform vec4 uTorch; uniform vec4 uLamps[4];
+  float lampAt(vec2 w) {
+    if (uDark < 0.01) return 1.0;
+    float f = -w.y, l = step(-1.5, f) * (1.0 - smoothstep(uTorch.x, uTorch.y, f)) * (1.0 - smoothstep(0.0, 1.8, abs(w.x - uMe * 0.7) - 1.5 - f * uTorch.z));
+    l = max(l, 1.0 - smoothstep(1.8, 4.2, length(w - vec2(uMe, 0.0))));
+    for (int i = 0; i < 4; i++) {
+      vec4 q = uLamps[i]; vec2 d = w - q.xy, h = vec2(sin(q.w), cos(q.w)) * q.z; float a = dot(d, h), b = abs(d.x * h.y - d.y * h.x);
+      l = max(l, step(-2.4, a) * (1.0 - smoothstep(4.0, uBeam, a)) * (1.0 - smoothstep(0.0, 1.1, b - 1.1 - max(a, 0.0) * 0.13)));
+    }
+    l = max(mix(l, floor(l * 3.0 + 0.5) / 3.0, 0.6), uSpark);
+    return mix(1.0, mix(uTorch.w, 1.0, l), uDark);
+  }
+`;
 
 const COMMON = /* glsl */ `
   uniform vec2 uBend;
@@ -34,7 +54,7 @@ const COMMON = /* glsl */ `
 const VERT = /* glsl */ `
   attribute vec3 color;
   attribute vec4 fx; // x 貼圖頁(0 無/1 招牌/2 牆面) y 發光 z 墨線粗細(0=正常面)
-  varying vec3 vColor; varying vec2 vUv; varying vec3 vN; varying float vPage; varying float vGlow; varying float vInk; varying float vDist;
+  varying vec3 vColor; varying vec2 vUv; varying vec3 vN; varying float vPage; varying float vGlow; varying float vInk; varying float vDist; varying vec2 vW;
   uniform float uInk;
   ${COMMON}
   void main() {
@@ -54,13 +74,14 @@ const VERT = /* glsl */ `
       float t = clamp(dist * 0.0021, 0.012, 0.055) * fx.z * uInk;
       w.xyz += vN * t;
     }
-    vDist = dist;
+    vDist = dist; vW = w.xz;
     gl_Position = projectionMatrix * viewMatrix * bendWorld(w);
   }
 `;
 
 const FRAG = /* glsl */ `
-  varying vec3 vColor; varying vec2 vUv; varying vec3 vN; varying float vPage; varying float vGlow; varying float vInk; varying float vDist;
+  varying vec3 vColor; varying vec2 vUv; varying vec3 vN; varying float vPage; varying float vGlow; varying float vInk; varying float vDist; varying vec2 vW;
+  ${LAMP}
   uniform vec3 uSun, uLit, uShade, uInkColor, uFog, uFlash;
   uniform vec2 uFogRange;
   uniform float uNight, uDot, uFlashAmt;
@@ -88,6 +109,7 @@ const FRAG = /* glsl */ `
       col = mix(base * uLit, base * uShade, shade);
       col = mix(col, min(base * 1.06, vec3(1.0)), vGlow * uNight);
     }
+    col *= mix(lampAt(vW), 1.0, step(0.5, vGlow) * step(vPage, 0.5)); // 停電：招牌也沒電，只剩真正的燈
     // 霧分四層，像套色印刷的遠近分版
     float f = clamp((vDist - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
     float fb = floor(f * 5.0 + 0.5) / 5.0;
@@ -148,20 +170,21 @@ export const shadowMat = new THREE.ShaderMaterial({
 export function makeGroundMat(map: THREE.Texture): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: /* glsl */ `
-      varying vec2 vUv; varying float vDist;
+      varying vec2 vUv; varying float vDist; varying vec2 vW;
       ${COMMON}
       void main() {
         vUv = uv;
         vec4 w = modelMatrix * vec4(position, 1.0);
-        vDist = distance(cameraPosition, w.xyz);
+        vDist = distance(cameraPosition, w.xyz); vW = w.xz;
         gl_Position = projectionMatrix * viewMatrix * bendWorld(w);
       }`,
     fragmentShader: /* glsl */ `
-      varying vec2 vUv; varying float vDist;
+      varying vec2 vUv; varying float vDist; varying vec2 vW;
+      ${LAMP}
       uniform sampler2D uMap; uniform vec3 uLit, uShade, uFog; uniform vec2 uFogRange; uniform float uNight;
       void main() {
         vec3 c = texture2D(uMap, vUv).rgb;
-        vec3 col = c * mix(uLit, uShade, uNight * 0.35);
+        vec3 col = c * mix(uLit, uShade, uNight * 0.35) * lampAt(vW);
         float f = clamp((vDist - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
         gl_FragColor = vec4(mix(col, uFog, f * 0.94), 1.0);
       }`,

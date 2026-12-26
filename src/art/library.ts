@@ -7,12 +7,17 @@ import { buildSigns, type SignArt } from "./signs";
 import { buildWalls, type WallArt } from "./fronts";
 import * as V from "./vehicles";
 import * as P from "./props";
-import { crossing, streetSide } from "./buildings";
+import * as Q from "./props2";
+import * as H from "./heavy";
+import { buildDecor, type DecorKey } from "./decor";
+import { crossing, railway, streetSide } from "./buildings";
 import { COURTS } from "../content";
 
 export type ModelKey =
   | "car" | "carH" | "taxi" | "van" | "truck" | "bus" | "busH" | "scooterFood" | "scooterUncle" | "scooterLady" | "scooterH" | "bicycle" | "scooterRow"
   | "low" | "lowWork" | "high" | "highWork" | "highNight" | "block" | "stall" | "boss" | "grocery" | "gravelPile"
+  | "kinder" | "scooterMom" | "lowSchool" | "highSchool" | "blockSchool" | "basket" | "lowMarket" | "highMarket" | "cartGranny" | "cracker" | "highFair" | "blockFair" | "dancer" | "sedan" | "arm" | "train"
+  | "lowStorm" | "highStorm" | "blockStorm" | "pit" | "sandbag" | "highFlood" | "blockFlood" | "boat" | "lowDark" | "highDark" | "blockDark" | "lowTrash" | "highTrash" | "blockTrash" | "bag" | "garbage" | "dump"
   | "coin" | "charm" | "boba" | "incense" | "camera" | "violation" | "ticket" | "hook";
 
 export class Library {
@@ -23,9 +28,11 @@ export class Library {
   streets: Record<"left" | "right", { mortal: THREE.BufferGeometry[]; hell: THREE.BufferGeometry[] }> = { left: { mortal: [], hell: [] }, right: { mortal: [], hell: [] } };
   crossings: Record<"mortal" | "hell", THREE.BufferGeometry> = {} as never;
   gates: THREE.BufferGeometry[] = [];
+  railway!: THREE.BufferGeometry;
+  decor = {} as Record<DecorKey, THREE.BufferGeometry[]>;
 
   constructor() {
-    const a = new Atlas(1, 2048, 3072), b = new Atlas(2);
+    const a = new Atlas(1, 2048, 4096), b = new Atlas(2);
     this.atlases = [a, b];
     this.signs = buildSigns(a); this.walls = buildWalls(b);
     U.uSigns.value = a.texture; U.uWalls.value = b.texture;
@@ -54,7 +61,21 @@ export class Library {
     M.block = [P.BLOCK[0], P.BLOCK[1], P.BLOCK[2], P.BLOCK[2]].map((f) => mk((s) => f(s, A))); M.stall = P.STALL.map((f) => mk((s) => f(s, A)));
     M.boss = [mk((s) => V.gravelTruck(s, A))]; M.grocery = [mk((s) => P.grocery(s, A, W.fronts.hardware))];
     M.gravelPile = [mk((s) => { s.cyl(0, 0, 0, 0.95, 0.62, 0x8d8577, { r2: 0.28, seg: 9 }); for (let i = 0; i < 9; i++) s.box(Math.cos(i * 0.7) * 0.6, 0.05 + (i % 3) * 0.16, Math.sin(i * 0.7) * 0.6, 0.32, 0.24, 0.3, [0x6f675b, 0xb0a797][i % 2], { taper: [0.7, 0.7] }); })];
-    yield 0.3;
+    yield 0.24;
+    // 第二趟
+    const all = (fs: ((s: Sculpt, a: SignArt) => void)[]): THREE.BufferGeometry[] => fs.map((f) => mk((s) => f(s, A)));
+    M.kinder = [mk((s) => H.kinderBus(s, A))]; M.scooterMom = [0xe4483c, 0x9ed0c0].map((color) => mk((s) => V.scooter(s, A, { rider: "lady", color, kid: true }))); M.lowSchool = all(Q.SCHOOL.low); M.highSchool = all(Q.SCHOOL.high); M.blockSchool = all(Q.SCHOOL.block);
+    M.basket = all(Q.MARKET.basket); M.lowMarket = all(Q.MARKET.low); M.highMarket = all(Q.MARKET.high); M.cartGranny = all(Q.MARKET.granny);
+    M.cracker = all(Q.FAIR.cracker); M.highFair = all(Q.FAIR.high); M.blockFair = all(Q.FAIR.block); M.sedan = [mk((s) => H.sedan(s, A))];
+    M.dancer = ([[0xe4322b, 0xffd9b8, false], [0x1f57b5, 0xff9a7a, false], [0xf4f1ea, 0xfff6e0, true], [0x2a2633, 0x6a5a5a, true]] as const).map(([c, k, tall]) => mk((s) => H.dancer(s, A, c, k, tall)));
+    M.arm = [mk((s) => Q.ARM(s, A))]; M.train = [mk((s) => H.train(s, A))]; yield 0.28;
+    M.lowStorm = all(Q.STORM.low); M.highStorm = all(Q.STORM.high); M.blockStorm = all(Q.STORM.sign);
+    M.pit = all(Q.FLOOD.pit); M.sandbag = all(Q.FLOOD.sandbag); M.highFlood = all(Q.FLOOD.high); M.blockFlood = all(Q.FLOOD.block); M.boat = [mk((s) => H.boat(s, A))];
+    M.lowDark = all(Q.BLACKOUT.low); M.highDark = all(Q.BLACKOUT.high); M.blockDark = all(Q.BLACKOUT.block);
+    M.lowTrash = all(Q.TRASH.low); M.highTrash = all(Q.TRASH.high); M.blockTrash = all([...Q.TRASH.block, ...Q.TRASH.block]);
+    M.bag = [0x3aa0e0, 0xff8fb8, 0x2fae5a].map((c) => mk((s) => s.at(0, 0, 0, () => H.bag(s, c), 0, 0, 0, 1.45))); M.garbage = [mk((s) => H.garbageTruck(s, A))];
+    M.dump = [mk((s) => { s.box(0, 0, 0, 0.72, 0.72, 0.1, 0x17904d, { faces: { pz: A.misc.dump, nz: A.misc.dump }, glow: 1, ink: 1.4 }); s.cyl(0, -0.3, 0, 0.001, 0.26, 0x17904d, { r2: 0.2, seg: 4, glow: 1 }); })];
+    yield 0.32;
     M.coin = [mk((s) => s.cyl(0, 0, 0, 0.36, 0.11, 0xffd23f, { axis: "z", seg: 14, cap: A.misc.coin, glow: 1 }))];
     M.charm = [mk((s) => { s.box(0, 0, 0, 0.62, 0.82, 0.14, 0xd3161c, { faces: { pz: A.misc.charm, nz: A.misc.charm }, glow: 1 }); s.box(0, 0.82, 0, 0.3, 0.16, 0.1, 0xffcf3f, { glow: 1 }); s.box(0, -0.3, 0, 0.12, 0.3, 0.06, 0xffcf3f, { glow: 1 }); })];
     M.boba = [mk((s) => { s.cyl(0, 0, 0, 0.27, 0.72, 0xe7b98a, { r2: 0.36, seg: 12, glow: 1 }); s.box(0, 0.16, 0.24, 0.42, 0.44, 0.16, 0xe7b98a, { faces: { pz: A.misc.boba }, glow: 1, ink: 0.6 }); s.box(0, 0.16, -0.24, 0.42, 0.44, 0.16, 0xe7b98a, { faces: { nz: A.misc.boba }, glow: 1, ink: 0.6 }); for (let i = 0; i < 7; i++) s.ball(Math.cos(i * 0.9) * 0.24, 0.06, Math.sin(i * 0.9) * 0.24, 0.07, 0.07, 0.07, 0x3b1d12, { seg: 5, ink: 0 }); s.cyl(0, 0.72, 0, 0.38, 0.07, 0xffffff, { seg: 12, glow: 1 }); s.at(0.08, 0.7, 0, () => s.cyl(0, 0, 0, 0.055, 0.55, 0xff4fa0, { seg: 6, glow: 1 }), 0, 0, -0.2); })];
@@ -67,6 +88,8 @@ export class Library {
     for (let i = 0; i < 4; i++) { this.streets.left.mortal.push(streetSide(A, W, "left", false, i)); yield 0.36 + i * 0.06; this.streets.right.mortal.push(streetSide(A, W, "right", false, i + 2)); yield 0.39 + i * 0.06; }
     for (let i = 0; i < 3; i++) { this.streets.left.hell.push(streetSide(A, W, "left", true, i)); yield 0.62 + i * 0.08; this.streets.right.hell.push(streetSide(A, W, "right", true, i + 1)); yield 0.66 + i * 0.08; }
     this.crossings = { mortal: crossing(A, W, false, P.trafficSignal), hell: crossing(A, W, true, P.trafficSignal) };
+    this.railway = railway(A, W); yield 0.92;
+    for (const k of ["school", "market", "fair", "rail", "storm", "flood", "dark", "trash"] as const) { this.decor[k] = [0, 1].map((v) => buildDecor(A, k, v)); yield 0.94; }
     this.gates = COURTS.map((_, i) => mk((s) => P.gate(s, A, i)));
     yield 1;
   }

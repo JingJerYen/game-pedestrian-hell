@@ -6,6 +6,7 @@
 export const ROAD = {
   left: -4.6, lane0Right: -2.2, lane1Right: 0, lane2Right: 2.2, center: 4.5, oppRight: 7.8, right: 9.9,
   zebraNear: 2.6, zebraFar: 11.4, // 路口裡兩條斑馬線的位置（離路口起點幾公尺）
+  railArm: 2, railTrack: 14, // 平交道裡柵欄和鐵軌的位置
 };
 export const LANES = [-3.3, -1.1, 1.1, 3.3] as const;
 export const LANE_COUNT = LANES.length;
@@ -21,10 +22,8 @@ export const TUNING = {
   },
   bend: { y: 0.0011, xMax: 0.0009, xPeriod: 210 }, // 世界彎曲：往下沉、左右蜿蜒
 
-  // ── 速度 ──
-  speedBase: 9.6, // 第一殿的跑速
-  speedPerCourt: 0.62, // 每過一殿快多少
-  speedPerLoop: 2.2, // 每多跑一趟（二周目以後）快多少
+  // ── 速度 ──（每一趟的起跑速度和加速在下面的 TRIPS）
+  speedPerLoop: 2.2, // 十八層全部走完再來一輪，每輪快多少
   speedMax: 20,
   startRamp: 1.2, // 起跑加速時間
 
@@ -42,13 +41,10 @@ export const TUNING = {
   stumbleWindow: 5, // 幾秒內再絆一次就算跌倒扣香
   deathFly: 1.5, // 被撞飛演多久
 
-  // ── 十殿 ──
-  courtLength: 270, // 每殿長度
-  finalLength: 420, // 第十殿（含魔王）
+  // ── 路線 ──（每一趟多長、多密在下面的 TRIPS）
   gateClear: 26, // 牌樓前後淨空
-  rowGapTime: 0.92, // 障礙排與排之間隔幾秒（乘跑速＝距離）；越小越密
-  rowGapPerCourt: 0.015, // 每過一殿，間隔再縮短幾秒
-  rowGapTimeMin: 0.66,
+  bossRoom: 150, // 每一趟最後幾公尺留給魔王
+  rowGapTimeMin: 0.66, // 障礙排與排之間最少隔幾秒
   quietRows: 2, // 同一條道最多連續幾排沒東西（越小越忙；太大玩家站著就能過）
   viewDistance: 118,
 
@@ -78,12 +74,48 @@ export const TUNING = {
   crossStop: 0.5, // 轉彎車跟你交會後再滑幾公尺才煞住（太大會掃到旁邊的活路）
   doorTrigger: 11, doorTime: 0.28, // 門殺：離多遠開門、開門動作幾秒
 
-  // ── 魔王 ──
+  // ── 魔王一：閻王砂石車（在前面倒車）──
   boss: { hp: 3, ahead: 19, throwEvery: 1.05, exposeEvery: 5.6, exposeTime: 2.6 },
+  // ── 魔王二：垃圾車（在後面追你）──
+  garbage: {
+    behind: 13, front: 10.5, // 追在後面幾公尺、衝過頭之後停在前面幾公尺
+    volleys: 3, throwEvery: 1.0, ahead: 27, // 每一輪丟幾次垃圾、隔幾秒、落在前方幾公尺
+    aimTime: 1.15, lungeTime: 0.5, openTime: 3.1, awayTime: 1.5, // 瞄準、衝撞、開口、繞一圈回來各幾秒
+    arriveTime: 2.2, // 登場幾秒
+    score: 1500, // 每丟進一袋的功德
+    halfWidth: 1.75, // 撞到人的半寬（車身比兩條道窄一點）
+    mirror: { fov: 48, height: 3.7, from: -5.2, look: 1.7, size: 0.3, sizeTall: 0.42, top: 0.12, topTall: 0.2 }, // 反射鏡：鏡頭高度與位置、佔畫面多大、離上緣多遠（Tall＝手機直拿）
+  },
+
+  // ── 第二趟的新花樣 ──
+  slideFar: 27, slideNear: 8, // 菜籃車／攤車：離你幾公尺開始橫移、幾公尺前一定移完
+  pullFar: 22, pullNear: 6.5, // 並排的車：幾公尺開始切出來、幾公尺前切完
+  fallFar: 24, fallNear: 9, fallHeight: 11, // 颱風掉招牌
+  parade: 2.2, boat: 5, // 遶境隊伍、橡皮艇的速度
+  sedanBless: 300, // 鑽轎底的功德
+  gust: { warn: 1.15, at: 0.36, room: 1.4 }, // 強風：幾秒前預告、吹在兩排障礙之間的哪裡、那一格要拉長幾倍
+  train: { speed: 17, clear: 2.1, length: 34 }, // 火車：車速、離你幾公尺以內一定讓出活路、車長
+  pitSee: 27, // 淹水的坑洞：幾公尺內才看得到漩渦
+  splashTime: 1.1, // 被水噴到，畫面花多久
+  dark: { near: 6, far: 34, spread: 0.36, ambient: 0.13, beam: 24, spark: 4.6 }, // 停電：手電筒全亮到幾公尺、照到幾公尺、張角、最暗多暗、車燈照多遠、幾秒爆一次火花
 
   audio: { master: 0.55, music: 0.42, sfx: 0.8 },
   maxPixelRatio: 2,
 };
+
+// 兩趟：第一趟是人間十殿，第二趟往下走到第十八層
+export interface Trip {
+  first: number; last: number; // 從第幾關到第幾關（0 開始數）
+  speed: number; speedStep: number; // 第一關的跑速、每過一關快多少
+  length: number; finalLength: number; // 每關長度、最後一關（含魔王）
+  gap: number; gapStep: number; // 障礙排與排之間隔幾秒（乘跑速＝距離；越小越密）、每過一關縮短幾秒
+  spice: number; spiceStep: number; // 活路上也要跳／滑的機率
+}
+export const TRIPS: Trip[] = [
+  { first: 0, last: 9, speed: 9.6, speedStep: 0.62, length: 270, finalLength: 420, gap: 0.92, gapStep: 0.015, spice: 0.2, spiceStep: 0.028 },
+  { first: 10, last: 17, speed: 12.6, speedStep: 0.45, length: 345, finalLength: 400, gap: 0.88, gapStep: 0.016, spice: 0.26, spiceStep: 0.024 },
+];
+export const tripOf = (court: number): number => (court >= TRIPS[1].first ? 1 : 0);
 
 export interface CharStat { jump: number; canJump: boolean; canSlide: boolean; score: number; fine: number; size: number }
 export const CHARS: Record<string, CharStat> = {
@@ -103,10 +135,19 @@ export interface CourtMix {
   crossings: number; // 這殿有幾個路口
   crossers: number; // 每條斑馬線幾台車切過
   density: number; // 靜物密度 0~1
+  // ── 第二趟才有的 ──
+  pit: number; // 靜物權重：水底的坑（跟矮的一樣，要跳或繞）
+  pull: number; // 會開門的車，改成直接切出來的機率
+  slide: number; // 靜物會自己橫移一條道的機率
+  fall: number; // 靜物是從天上掉下來的機率
+  parade: number; // 來車道每一排出現陣頭的機率
+  sedan: number; // 每一排出現神轎（佔兩條道）的機率
+  rails: number; // 幾個平交道
+  gust: number; // 每一排之後颳強風的機率
 }
 const M = (o: Partial<CourtMix>): CourtMix => ({
   statics: [0, 1], traffic: [2, 3], low: 1, high: 0, block: 1, park: 1, scooters: 1, door: 0,
-  car: 0.3, scooter: 0.2, bus: 0, rear: 0, crossings: 1, crossers: 1, density: 0.6, ...o,
+  car: 0.3, scooter: 0.2, bus: 0, rear: 0, crossings: 1, crossers: 1, density: 0.6, pit: 0, pull: 0, slide: 0, fall: 0, parade: 0, sedan: 0, rails: 0, gust: 0, ...o,
 });
 export const COURT_MIX: CourtMix[] = [
   M({ low: 2.4, high: 0.5, park: 0, scooters: 1.4, car: 0.3, scooter: 0.18, crossings: 1, crossers: 0, density: 0.66 }),
@@ -119,4 +160,13 @@ export const COURT_MIX: CourtMix[] = [
   M({ low: 1, high: 0.8, park: 1, car: 0.35, scooter: 0.45, rear: 0.6, crossings: 2, crossers: 2, density: 0.68 }),
   M({ low: 1, high: 0.6, park: 1, door: 0.4, car: 0.15, scooter: 0.2, bus: 0.6, crossings: 2, crossers: 2, density: 0.78 }),
   M({ low: 1.2, high: 1, park: 1.4, door: 0.5, car: 0.4, scooter: 0.4, bus: 0.2, rear: 0.25, crossings: 1, crossers: 2, density: 0.78 }),
+  // ── 第二趟 ──
+  M({ statics: [0, 1, 2], traffic: [3], low: 1, high: 0.7, block: 0.5, park: 3.4, scooters: 0.8, door: 1, pull: 0.55, car: 0.2, scooter: 0.45, crossings: 1, density: 0.74 }), // 接送
+  M({ statics: [0, 1, 2, 3], traffic: [], low: 1.5, high: 1.1, block: 2.2, park: 0.3, scooters: 0.5, slide: 0.62, car: 0, scooter: 0, crossings: 1, density: 0.72 }), // 市場
+  M({ low: 1.8, high: 0.8, block: 1, park: 0.3, scooters: 0.4, parade: 0.42, sedan: 0.3, car: 0, scooter: 0.12, crossings: 1, crossers: 0, density: 0.7 }), // 廟會
+  M({ low: 1.2, high: 0.8, park: 1.2, scooters: 0.8, door: 0.4, car: 0.4, scooter: 0.3, crossings: 0, rails: 3, density: 0.7 }), // 平交道
+  M({ statics: [0, 1, 2], traffic: [3], low: 1.6, high: 1, block: 1.7, park: 0.5, scooters: 0.7, fall: 0.6, gust: 0.34, car: 0.35, scooter: 0.12, crossings: 1, density: 0.72 }), // 颱風
+  M({ low: 0.6, high: 0.5, block: 1, park: 0.7, scooters: 0.5, pit: 2.8, car: 0.42, scooter: 0.36, crossings: 1, density: 0.76 }), // 淹水
+  M({ low: 1.4, high: 0.9, block: 1.2, park: 1.1, scooters: 0.8, door: 0.3, car: 0.55, scooter: 0.22, rear: 0.22, crossings: 2, crossers: 1, density: 0.68 }), // 停電
+  M({ low: 1.6, high: 0.9, block: 1.3, park: 0.9, scooters: 0.4, door: 0.5, pull: 0.4, slide: 0.25, fall: 0.2, sedan: 0, car: 0.35, scooter: 0.3, bus: 0.15, rear: 0.2, crossings: 1, crossers: 2, density: 0.74 }), // 第十八層
 ];

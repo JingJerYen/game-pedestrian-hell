@@ -1,7 +1,7 @@
 // 介面總管：HUD、彈字、殿名字卡、標題、聯單、結局。只負責顯示，不碰遊戲規則。
 import "./style.css";
 import { CHARS, TUNING } from "../tuning";
-import { CHAR_TEXT, COURTS } from "../content";
+import { BUTTON, CHAR_TEXT, COURTS, ELEMENTS } from "../content";
 import { drawLogo, drawSignal } from "./logo";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -13,7 +13,7 @@ export class Ui {
   private readonly lives = [...document.querySelectorAll<HTMLElement>(".lives i")]; private readonly shots = [...document.querySelectorAll<HTMLElement>("#btn-report .shots i")]; private readonly hp = [...document.querySelectorAll<HTMLElement>("#boss-hp i")];
   private readonly pops: HTMLElement[] = []; private popI = 0; private cardTimer = 0; private tipTimer = 0; private cache: Record<string, string> = {}; private sigT = 0;
   char = "boy"; from = 0; maxCourt = 0; private readonly ids = Object.keys(CHARS);
-  constructor() { for (let i = 0; i < 14; i++) { const d = document.createElement("div"); d.className = "pop"; d.style.display = "none"; d.addEventListener("animationend", () => (d.style.display = "none")); $("pops").append(d); this.pops.push(d); } $("track-dots").innerHTML = COURTS.map((_, i) => `<i style="left:${i * 10 + 1}%"></i>`).join(""); }
+  constructor() { for (let i = 0; i < 14; i++) { const d = document.createElement("div"); d.className = "pop"; d.style.display = "none"; d.addEventListener("animationend", () => (d.style.display = "none")); $("pops").append(d); this.pops.push(d); } this.drawDrops(); }
   bind(h: { start(): void; again(): void; home(): void; share(): void; resume(): void; pause(): void; report(): void; fever(): void; mute(): void; charChanged(id: string): void; loop(): void; tap(): void }): void {
     const click = (id: string, f: () => void): void => $(id).addEventListener("click", () => { h.tap(); f(); $(id).blur(); });
     click("go", h.start); click("v-again", h.again); click("v-home", h.home); click("v-share", h.share); click("p-go", h.resume); click("p-home", h.home); click("btn-pause", h.pause); click("sound", h.mute); click("e-go", h.loop);
@@ -30,14 +30,15 @@ export class Ui {
   screen(s: "title" | "run" | "verdict" | "ending" | "paused"): void { on($("title"), "hidden", s !== "title"); on($("verdict"), "hidden", s !== "verdict"); on($("ending"), "hidden", s !== "ending"); on($("paused"), "hidden", s !== "paused"); on($("hud"), "hidden", s === "title" || s === "ending" || s === "verdict"); if (s !== "run" && s !== "paused") { on($("speed"), "on", false); this.chat([]); on($("tip"), "show", false); on($("card"), "show", false); this.rear(null); } }
 
   private text(id: string, v: string): boolean { if (this.cache[id] === v) return false; this.cache[id] = v; $(id).textContent = v; return true; }
-  hud(d: { score: number; fine: number; lives: number; mult: number; combo: number; shots: number; meter: number; fever: number; court: number; progress: number; loop: string; locked: boolean }, dt: number): void {
+  hud(d: { score: number; fine: number; lives: number; mult: number; combo: number; shots: number; meter: number; fever: number; court: number; step: number; count: number; progress: number; loop: string; locked: boolean }, dt: number): void {
     this.text("h-score", Math.floor(d.score).toLocaleString()); this.text("h-fine", `$${d.fine.toLocaleString()}`); this.text("h-no", d.loop ? `${d.loop} ${COURTS[d.court].no}` : COURTS[d.court].no); this.text("h-name", COURTS[d.court].name);
     if (this.text("h-combo", d.combo > 1 ? `×${d.mult}　連${d.combo}` : "")) { const e = $("h-combo"); e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); }
     this.lives.forEach((e, i) => on(e, "out", i >= d.lives)); this.shots.forEach((e, i) => on(e, "on", i < Math.floor(d.shots))); on($("btn-report"), "empty", d.shots < 1); on($("btn-report"), "lock", d.locked && d.shots >= 1);
-    const key = `${Math.round(d.progress * 500)}`; if (this.cache.track !== key) { this.cache.track = key; $("track-fill").style.width = `${d.progress * 100}%`; $("track-me").style.left = `${d.progress * 100}%`; $("track-dots").childNodes.forEach((n, i) => on(n as HTMLElement, "on", i <= d.court)); }
+    if (this.cache.dots !== `${d.count}`) { this.cache.dots = `${d.count}`; $("track-dots").innerHTML = Array.from({ length: d.count }, (_, i) => `<i style="left:${(i * 100) / d.count + 1}%"></i>`).join(""); this.cache.track = ""; }
+    const key = `${Math.round(d.progress * 500)}`; if (this.cache.track !== key) { this.cache.track = key; $("track-fill").style.width = `${d.progress * 100}%`; $("track-me").style.left = `${d.progress * 100}%`; $("track-dots").childNodes.forEach((n, i) => on(n as HTMLElement, "on", i <= d.step)); }
     this.sigT += dt; const f = d.fever > 0 ? d.fever : Math.min(1, d.meter / TUNING.fever.need), sk = d.fever > 0 || f >= 1 ? `${Math.floor(this.sigT * 20)}` : f.toFixed(2); if (this.cache.sig !== sk) { this.cache.sig = sk; drawSignal($<HTMLCanvasElement>("sig"), f, d.fever > 0, this.sigT); } on($("btn-fever"), "ready", f >= 1 && d.fever <= 0);
   }
-  boss(hp: number | null): void { on($("boss-hp"), "hidden", hp === null); if (hp !== null) this.hp.forEach((e, i) => on(e, "x", i >= hp)); }
+  boss(hp: number | null, name = "", icon = ""): void { if (name) { $("boss-name").textContent = name; for (const e of this.hp) e.dataset.k = icon; } on($("boss-hp"), "hidden", hp === null); if (hp !== null) this.hp.forEach((e, i) => on(e, "x", i >= hp)); }
   pop(text: string, x: number, y: number, kind: PopKind = ""): void { const e = this.pops[this.popI]; this.popI = (this.popI + 1) % this.pops.length; e.className = ""; void e.offsetWidth; e.textContent = text; e.style.display = ""; e.style.left = `${Math.max(12, Math.min(88, x * 100))}%`; e.style.top = `${Math.max(16, Math.min(88, y * 100))}%`; e.style.setProperty("--r", `${(Math.random() - 0.5) * 16}deg`); e.className = `pop ${kind}`; }
   card(no: string, name: string, line: string): void { const e = $("card"); (e.querySelector(".no") as HTMLElement).textContent = no; (e.querySelector(".name") as HTMLElement).textContent = name; (e.querySelector(".line") as HTMLElement).textContent = line; on(e, "show", false); void e.offsetWidth; on(e, "show", true); clearTimeout(this.cardTimer); this.cardTimer = window.setTimeout(() => on(e, "show", false), 2750); }
   tip(t: string, ms = 4200): void { $("tip").textContent = t; on($("tip"), "show", true); clearTimeout(this.tipTimer); this.tipTimer = window.setTimeout(() => on($("tip"), "show", false), ms); }
@@ -51,6 +52,15 @@ export class Ui {
   rear(x: number | null): void { on($("rear"), "hidden", x === null); if (x !== null) $("rear").style.left = `${x * 100}%`; }
   speed(on1: boolean, green: boolean): void { on($("speed"), "on", on1); on($("speed"), "green", green); }
   flash(kind: "" | "snap" | "red" = ""): void { const e = $("flash"); e.className = ""; void e.offsetWidth; e.className = `go ${kind}`; }
+  button(dump: boolean): void { $("btn-cam").textContent = dump ? BUTTON.dump : BUTTON.report; on($("btn-report"), "dump", dump); }
+  private replay(id: string, cls: string): void { const e = $(id); e.className = ""; void e.offsetWidth; e.className = cls; }
+  // 強風預告：箭頭往被吹的方向掃過去
+  gust(dir: number): void { $("gust-word").textContent = dir > 0 ? ELEMENTS.gustRight : ELEMENTS.gustLeft; this.replay("gust", dir > 0 ? "go right" : "go left"); }
+  splash(): void { this.replay("splash", "go"); }
+  private drawDrops(): void { // 螢幕上的水花：只畫一次，之後用 CSS 往下流
+    const cv = $<HTMLCanvasElement>("splash"), c = cv.getContext("2d")!; let q = 11; const r = (): number => ((q = (q * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 26; i++) { const side = r() < 0.5 ? 0 : 1, x = (side ? 0.62 + r() * 0.38 : r() * 0.38) * cv.width, y = r() * 0.8 * cv.height, s = 10 + r() * 44; for (const [k, col] of [[7, "#1c1420"], [0, "#cbbd8c"]] as const) { c.fillStyle = col; c.beginPath(); c.arc(x, y, s + k, 0, 7); c.fill(); c.beginPath(); c.roundRect(x - s * 0.34 - k, y, s * 0.68 + k * 2, s * (1.6 + (i % 4) * 0.6) + k, s * 0.34 + k); c.fill(); } c.fillStyle = "#fffdf0"; c.beginPath(); c.arc(x - s * 0.34, y - s * 0.3, s * 0.2, 0, 7); c.fill(); }
+  }
   muted(m: boolean): void { on($("sound"), "off", m); }
   shareLabel(t: string): void { $("v-share").textContent = t; }
   verdict(d: VerdictData): void {
@@ -58,5 +68,5 @@ export class Ui {
     $("v-stats").innerHTML = ""; for (const [k, v] of d.stats) { const e = document.createElement("div"), s = document.createElement("small"), b = document.createElement("b"); s.textContent = k; b.textContent = v; e.append(s, b); $("v-stats").append(e); }
     $("v-score").textContent = d.score.toLocaleString(); on($("v-new"), "hidden", !d.record); $("v-stamp").textContent = d.stamp; this.shareLabel("分享聯單"); const p = document.querySelector<HTMLElement>(".paper")!; p.style.animation = "none"; void p.offsetWidth; p.style.animation = ""; this.screen("verdict");
   }
-  ending(lines: string[], ding: () => void): void { this.screen("ending"); const box = $("e-chat"); box.innerHTML = ""; const add = (t: string, me: boolean): void => { const b = document.createElement("div"); b.className = me ? "bubble me" : "bubble"; b.textContent = t; box.append(b); ding(); }; add("買到了", true); lines.forEach((l, i) => window.setTimeout(() => add(l, false), 1100 * (i + 1))); on($("e-go"), "hidden", true); window.setTimeout(() => on($("e-go"), "hidden", false), 1100 * (lines.length + 1)); }
+  ending(me: string, lines: string[], ding: () => void): void { this.screen("ending"); const box = $("e-chat"); box.innerHTML = ""; const add = (t: string, me: boolean): void => { const b = document.createElement("div"); b.className = me ? "bubble me" : "bubble"; b.textContent = t; box.append(b); ding(); }; add(me, true); lines.forEach((l, i) => window.setTimeout(() => add(l, false), 1100 * (i + 1))); on($("e-go"), "hidden", true); window.setTimeout(() => on($("e-go"), "hidden", false), 1100 * (lines.length + 1)); }
 }

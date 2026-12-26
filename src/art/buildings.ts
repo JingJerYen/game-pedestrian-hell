@@ -8,6 +8,7 @@ import { ROAD } from "../tuning";
 
 export const CHUNK = 28;
 export const CROSS = 14;
+export const RAIL = 20; // 平交道那一段多長
 const R = (a: number, b: number): number => a + Math.random() * (b - a);
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 const G = 3.3, FH = 2.9; // 一樓高、樓上每層高
@@ -108,5 +109,22 @@ export function crossing(art: SignArt, walls: WallArt, hell: boolean, signal: (s
     s.box(x, 4.1, z, 3.6, 4.7, 0.16, 0x3b3946, { faces: { pz: e }, glow: 1, ink: 1.3 }); s.box(x, 2.7, z, 6.2, 1.3, 0.16, 0x3b3946, { faces: { pz: pick(sets).h }, glow: 1, ink: 1.3 });
   }
   s.at(ROAD.left + 0.35, 0, -CROSS + 0.4, () => signal(s, art, 1)); s.at(ROAD.right - 0.4, 0, -CROSS + 0.4, () => signal(s, art, -1));
+  return s.build();
+}
+// 平交道：鐵軌往左右延伸，兩側是圍籬、電線桿、遮斷機
+export function railway(art: SignArt, walls: WallArt): THREE.BufferGeometry {
+  const s = new Sculpt(), tz = -ROAD.railTrack, x0 = ROAD.left - 34, x1 = ROAD.right + 34, cx = (x0 + x1) / 2, w = x1 - x0;
+  for (const m of [-1, 1]) { const ex = m < 0 ? ROAD.left : ROAD.right, a = Math.min(ex, ex + m * 34), b = Math.max(ex, ex + m * 34); s.face([a, 0.005, 0], [b, 0.005, 0], [b, 0.005, -RAIL], [a, 0.005, -RAIL], 0x9a8f7c); }
+  s.face([x0, 0.02, tz + 1.9], [x1, 0.02, tz + 1.9], [x1, 0.02, tz - 1.9], [x0, 0.02, tz - 1.9], 0x6f675f);
+  for (let x = x0; x < x1; x += 1.25) if (x < ROAD.left - 0.4 || x > ROAD.right + 0.2) s.box(x, 0.02, tz, 0.42, 0.1, 3.0, 0x8a6a4a, { ink: 0.8 });
+  s.face([ROAD.left, 0.03, tz + 1.75], [ROAD.right, 0.03, tz + 1.75], [ROAD.right, 0.03, tz - 1.75], [ROAD.left, 0.03, tz - 1.75], 0xb0703c); for (let i = 0; i < 7; i++) s.box((ROAD.left + ROAD.right) / 2, 0.02, tz + 1.5 - i * 0.5, ROAD.right - ROAD.left, 0.02, 0.05, 0x7a4a26, { ink: 0 }); // 橡膠墊
+  for (const m of [-1, 1]) s.box(cx, 0.05, tz + m * 0.75, w, 0.1, 0.12, 0xd9dde2, { ink: 1 });
+  for (const m of [-1, 1]) { const ex = m < 0 ? ROAD.left - 0.5 : ROAD.right + 0.3; // 警示燈＋交叉標誌
+    s.cyl(ex, 0, tz + 3.1, 0.09, 4.4, 0x2a2633, { seg: 7 }); for (const q of [-1, 1]) { s.cyl(ex + q * 0.34, 3.0, tz + 3.24, 0.24, 0.1, 0xff3b30, { axis: "z", seg: 11, glow: 1 }); s.at(ex, 4.1, tz + 3.2, () => s.box(0, -0.12, 0, 1.7, 0.24, 0.06, 0xffd21f), 0, 0, q * 0.62); } s.panel(ex, 2.1, tz + 3.22, 1.3, 0.5, art.misc.stopLook, { ink: 1, glow: 0.7 });
+    for (let i = 0; i < 9; i++) { s.box(ex + m * (1.4 + i * 1.9), 0, -1.2, 0.12, 1.4, 0.12, 0xffc31f, { ink: 0.8 }); s.box(ex + m * (1.4 + i * 1.9), 0, -RAIL + 0.8, 0.12, 1.4, 0.12, 0xffc31f, { ink: 0.8 }); } for (const z of [-1.2, -RAIL + 0.8]) for (const y of [0.55, 1.15]) s.box(ex + m * 9, y, z, 16.4, 0.12, 0.06, 0xffffff, { ink: 0.8 });
+    for (const d of [7, 24]) { s.cyl(ex + m * d, 0, tz - 2.6, 0.13, 7.4, 0x8d8577, { seg: 7 }); s.box(ex + m * d, 6.6, tz - 1.4, 0.1, 0.1, 2.6, 0x8d8577, { ink: 0.7 }); }
+    for (let i = 0; i < 4; i++) { const h = 6 + ((i * 7) % 5) * 1.4; s.box(ex + m * (6 + i * 7), 0, -RAIL - 4, 6.8, h, 7.6, 0xc9c3b8, { faces: { pz: walls.far } }); }
+  }
+  s.box(cx, 5.9, tz, w, 0.05, 0.05, 0x2a2433, { ink: 0 });
   return s.build();
 }
