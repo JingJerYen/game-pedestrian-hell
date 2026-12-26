@@ -41,7 +41,7 @@ export const TUNING = {
   hitbox: { w: 0.5, d: 0.5, h: 1.5, slideH: 0.72 }, // 比外觀小：寧可讓玩家覺得「閃過了」
 
   // ── 命與失誤 ──
-  lives: 3, // 三炷香
+  lives: 3, healAt: [5, 14], // 三炷香。跑到第幾關（0 開始數）時，少香的人固定補一炷：每一趟的中間點
   invincibleAfterHit: 2.2,
   stumbleTime: 0.7, stumbleSpeed: 0.45, // 絆到：速度剩幾成、多久恢復
   stumbleWindow: 5, // 幾秒內再絆一次就算跌倒扣香
@@ -50,6 +50,8 @@ export const TUNING = {
 
   // ── 路線 ──（每一趟多長、多密在下面的 TRIPS）
   gateClear: 26, // 牌樓前後淨空
+  // 每關開頭：read 秒內完全沒有障礙（看關名和提示），card 橫幅停幾秒、tip 幾秒後跳提示；接著 time 秒東西少一點（剩 ease 成），看新的街景和花樣
+  intro: { read: 4, card: 3.4, tip: 1.1, time: 6, ease: 0.7 },
   bossRoom: 150, // 每一趟最後幾公尺留給魔王
   rowGapTimeMin: 0.66, // 障礙排與排之間最少隔幾秒
   quietRows: 2, // 同一條道最多連續幾排沒東西（越小越忙；太大玩家站著就能過）
@@ -72,7 +74,7 @@ export const TUNING = {
   },
 
   // ── 路權覺醒（變成巨大小綠人）──
-  // 集到 need 才能變身，目標是大約兩關一次；想更常變身就把下面幾個加分調大
+  // 集到 need 才能變身，目標是大約一分鐘一次；想更常變身就把下面幾個加分調大
   // start：出門時先給的（讓第一次早點來）；coin 撿幣、near 貼身閃過、boss 打中魔王、bless 鑽神轎；stumble 絆倒扣多少。檢舉給多少在上面的 report
   fever: { need: 100, start: 35, coin: 0.55, near: 2.5, boss: 10, bless: 8, stumble: 6, time: 7.5, scale: 2.0, speed: 1.35, camUp: 2.3, camBack: 2.4 },
   boba: { time: 3.2, speed: 1.7 }, // 珍奶衝刺
@@ -116,13 +118,13 @@ export const TUNING = {
 export interface Trip {
   first: number; last: number; // 從第幾關到第幾關（0 開始數）
   speed: number; speedStep: number; // 第一關的跑速、每過一關快多少
-  length: number; finalLength: number; // 每關長度、最後一關（含魔王）
+  time: number; // 每關跑幾秒（最後一關是到魔王出現為止）。用秒數定，後面的關跑得快也不會變短
   gap: number; gapStep: number; // 障礙排與排之間隔幾秒（乘跑速＝距離；越小越密）、每過一關縮短幾秒
   spice: number; spiceStep: number; // 活路上也要跳／滑的機率
 }
 export const TRIPS: Trip[] = [
-  { first: 0, last: 9, speed: 9.6, speedStep: 0.62, length: 270, finalLength: 420, gap: 0.92, gapStep: 0.015, spice: 0.2, spiceStep: 0.028 },
-  { first: 10, last: 17, speed: 12.6, speedStep: 0.45, length: 345, finalLength: 400, gap: 0.88, gapStep: 0.016, spice: 0.26, spiceStep: 0.024 },
+  { first: 0, last: 9, speed: 9.4, speedStep: 0.47, time: 42, gap: 0.93, gapStep: 0.012, spice: 0.2, spiceStep: 0.028 },
+  { first: 10, last: 17, speed: 11.8, speedStep: 0.36, time: 44, gap: 0.89, gapStep: 0.013, spice: 0.26, spiceStep: 0.024 },
 ];
 export const tripOf = (court: number): number => (court >= TRIPS[1].first ? 1 : 0);
 
@@ -159,23 +161,23 @@ const M = (o: Partial<CourtMix>): CourtMix => ({
   car: 0.3, scooter: 0.2, bus: 0, rear: 0, crossings: 1, crossers: 1, density: 0.6, pit: 0, pull: 0, slide: 0, fall: 0, parade: 0, sedan: 0, rails: 0, gust: 0, ...o,
 });
 export const COURT_MIX: CourtMix[] = [
-  M({ low: 2.4, high: 0.5, park: 0, scooters: 1.4, car: 0.3, scooter: 0.18, crossings: 1, crossers: 0, density: 0.66 }),
-  M({ statics: [0, 1, 2], traffic: [3], low: 1, high: 0.4, park: 3.2, scooters: 1.4, car: 0.45, crossings: 1, density: 0.76 }),
-  M({ low: 1.2, high: 0.6, park: 1.4, car: 0.45, crossings: 4, crossers: 1, density: 0.7 }),
-  M({ low: 1, high: 0.5, park: 0.8, car: 0.15, scooter: 0.8, crossings: 2, crossers: 1, density: 0.7 }),
-  M({ statics: [0, 1, 2], traffic: [3], low: 0.7, high: 0.4, park: 3.6, door: 0.75, car: 0.45, crossings: 1, density: 0.7 }),
-  M({ statics: [0, 1, 2], traffic: [3], low: 1.4, high: 2, block: 2.2, park: 0.4, scooters: 1, car: 0.25, scooter: 0.4, crossings: 1, density: 0.82 }),
-  M({ statics: [0, 1, 2, 3], traffic: [], low: 2.2, high: 2.2, block: 1.6, park: 0.6, scooters: 0.3, car: 0, scooter: 0, crossings: 1, density: 0.8 }),
-  M({ low: 1, high: 0.8, park: 1, car: 0.35, scooter: 0.45, rear: 0.6, crossings: 2, crossers: 2, density: 0.68 }),
-  M({ low: 1, high: 0.6, park: 1, door: 0.4, car: 0.15, scooter: 0.2, bus: 0.6, crossings: 2, crossers: 2, density: 0.78 }),
-  M({ low: 1.2, high: 1, park: 1.4, door: 0.5, car: 0.4, scooter: 0.4, bus: 0.2, rear: 0.25, crossings: 1, crossers: 2, density: 0.78 }),
+  M({ low: 2.4, high: 0.5, park: 0, scooters: 1.4, car: 0.3, scooter: 0.18, crossings: 2, crossers: 0, density: 0.66 }),
+  M({ statics: [0, 1, 2], traffic: [3], low: 1, high: 0.4, park: 3.2, scooters: 1.4, car: 0.45, crossings: 2, density: 0.76 }),
+  M({ low: 1.2, high: 0.6, park: 1.4, car: 0.45, crossings: 6, crossers: 1, density: 0.7 }),
+  M({ low: 1, high: 0.5, park: 0.8, car: 0.15, scooter: 0.8, crossings: 3, crossers: 1, density: 0.7 }),
+  M({ statics: [0, 1, 2], traffic: [3], low: 0.7, high: 0.4, park: 3.6, door: 0.75, car: 0.45, crossings: 2, density: 0.7 }),
+  M({ statics: [0, 1, 2], traffic: [3], low: 1.4, high: 2, block: 2.2, park: 0.4, scooters: 1, car: 0.25, scooter: 0.4, crossings: 2, density: 0.82 }),
+  M({ statics: [0, 1, 2, 3], traffic: [], low: 2.2, high: 2.2, block: 1.6, park: 0.6, scooters: 0.3, car: 0, scooter: 0, crossings: 2, density: 0.8 }),
+  M({ low: 1, high: 0.8, park: 1, car: 0.35, scooter: 0.45, rear: 0.6, crossings: 3, crossers: 2, density: 0.68 }),
+  M({ low: 1, high: 0.6, park: 1, door: 0.4, car: 0.15, scooter: 0.2, bus: 0.6, crossings: 3, crossers: 2, density: 0.78 }),
+  M({ low: 1.2, high: 1, park: 1.4, door: 0.5, car: 0.4, scooter: 0.4, bus: 0.2, rear: 0.25, crossings: 2, crossers: 2, density: 0.78 }),
   // ── 第二趟 ──
-  M({ statics: [0, 1, 2], traffic: [3], low: 1, high: 0.7, block: 0.5, park: 3.4, scooters: 0.8, door: 1, pull: 0.55, car: 0.2, scooter: 0.45, crossings: 1, density: 0.74 }), // 接送
-  M({ statics: [0, 1, 2, 3], traffic: [], low: 1.5, high: 1.1, block: 2.2, park: 0.3, scooters: 0.5, slide: 0.62, car: 0, scooter: 0, crossings: 1, density: 0.72 }), // 市場
-  M({ low: 1.8, high: 0.8, block: 1, park: 0.3, scooters: 0.4, parade: 0.42, sedan: 0.3, car: 0, scooter: 0.12, crossings: 1, crossers: 0, density: 0.7 }), // 廟會
-  M({ low: 1.2, high: 0.8, park: 1.2, scooters: 0.8, door: 0.4, car: 0.4, scooter: 0.3, crossings: 0, rails: 3, density: 0.7 }), // 平交道
-  M({ statics: [0, 1, 2], traffic: [3], low: 1.6, high: 1, block: 1.7, park: 0.5, scooters: 0.7, fall: 0.6, gust: 0.34, car: 0.35, scooter: 0.12, crossings: 1, density: 0.72 }), // 颱風
-  M({ low: 0.6, high: 0.5, block: 1, park: 0.7, scooters: 0.5, pit: 2.8, car: 0.42, scooter: 0.36, crossings: 1, density: 0.76 }), // 淹水
-  M({ low: 1.4, high: 0.9, block: 1.2, park: 1.1, scooters: 0.8, door: 0.3, car: 0.55, scooter: 0.22, rear: 0.22, crossings: 2, crossers: 1, density: 0.68 }), // 停電
-  M({ low: 1.6, high: 0.9, block: 1.3, park: 0.9, scooters: 0.4, door: 0.5, pull: 0.4, slide: 0.25, fall: 0.2, sedan: 0, car: 0.35, scooter: 0.3, bus: 0.15, rear: 0.2, crossings: 1, crossers: 2, density: 0.74 }), // 第十八層
+  M({ statics: [0, 1, 2], traffic: [3], low: 1, high: 0.7, block: 0.5, park: 3.4, scooters: 0.8, door: 1, pull: 0.55, car: 0.2, scooter: 0.45, crossings: 2, density: 0.74 }), // 接送
+  M({ statics: [0, 1, 2, 3], traffic: [], low: 1.5, high: 1.1, block: 2.2, park: 0.3, scooters: 0.5, slide: 0.62, car: 0, scooter: 0, crossings: 2, density: 0.72 }), // 市場
+  M({ low: 1.8, high: 0.8, block: 1, park: 0.3, scooters: 0.4, parade: 0.42, sedan: 0.3, car: 0, scooter: 0.12, crossings: 2, crossers: 0, density: 0.7 }), // 廟會
+  M({ low: 1.2, high: 0.8, park: 1.2, scooters: 0.8, door: 0.4, car: 0.4, scooter: 0.3, crossings: 0, rails: 4, density: 0.7 }), // 平交道
+  M({ statics: [0, 1, 2], traffic: [3], low: 1.6, high: 1, block: 1.7, park: 0.5, scooters: 0.7, fall: 0.6, gust: 0.34, car: 0.35, scooter: 0.12, crossings: 2, density: 0.72 }), // 颱風
+  M({ low: 0.6, high: 0.5, block: 1, park: 0.7, scooters: 0.5, pit: 2.8, car: 0.42, scooter: 0.36, crossings: 2, density: 0.76 }), // 淹水
+  M({ low: 1.4, high: 0.9, block: 1.2, park: 1.1, scooters: 0.8, door: 0.3, car: 0.55, scooter: 0.22, rear: 0.22, crossings: 3, crossers: 1, density: 0.68 }), // 停電
+  M({ low: 1.6, high: 0.9, block: 1.3, park: 0.9, scooters: 0.4, door: 0.5, pull: 0.4, slide: 0.25, fall: 0.2, sedan: 0, car: 0.35, scooter: 0.3, bus: 0.15, rear: 0.2, crossings: 2, crossers: 2, density: 0.74 }), // 第十八層
 ];

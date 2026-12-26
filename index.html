@@ -19,6 +19,7 @@
     <div id="speed"></div>
     <div id="pops"></div>
 
+    <div id="card"><div class="stripe"></div><div class="no"></div><div class="name"></div><div class="line"></div></div>
     <div id="hud" class="hidden">
       <div class="hud-left">
         <div class="lives"><i></i><i></i><i></i></div>
@@ -39,8 +40,6 @@
     <div id="gust"><i></i><b id="gust-word"></b></div>
     <div id="rear" class="hidden">後面！</div>
     <div id="tip"></div>
-    <div id="chat"></div>
-    <div id="card"><div class="stripe"></div><div class="no"></div><div class="name"></div><div class="line"></div></div>
 
     <section id="title" class="screen">
       <canvas id="logo" width="1500" height="980"></canvas>
@@ -64,6 +63,11 @@
         <div class="stamp" id="v-stamp">已結案</div>
         <div class="v-btns"><button id="v-again" type="button">還陽重走</button><button id="v-share" type="button">分享聯單</button><button id="v-home" type="button">回家</button></div>
       </div>
+    </section>
+
+    <section id="story" class="screen hidden">
+      <div class="phone panel"><header>媽媽</header><div id="s-chat"></div></div>
+      <button id="s-go" class="panel" type="button">出門</button>
     </section>
 
     <section id="ending" class="screen hidden">

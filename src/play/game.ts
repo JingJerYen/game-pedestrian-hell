@@ -17,7 +17,7 @@ import { Player, type Action } from "./player";
 import { LOOKS } from "./skins";
 import type { World } from "./world";
 
-export type State = "title" | "run" | "hit" | "verdict" | "arrive" | "ending" | "paused";
+export type State = "title" | "story" | "run" | "hit" | "verdict" | "arrive" | "ending" | "paused";
 const pick = <V,>(a: readonly V[]): V => a[Math.floor(Math.random() * a.length)];
 const TOUCH = matchMedia("(hover: none)").matches;
 const ZERO = new THREE.Vector3();
@@ -43,14 +43,21 @@ export class Game {
   private setScene(c: number): void { const k = LOOKS[c]; this.fx.setWeather(k.weather); this.el.water = !!k.water; this.el.dark = !!k.dark; this.player.bags = tripOf(c) ? 3 : 0; this.snd.muffleMusic(!!k.dark); }
 
   title(from: number): void { this.state = "title"; this.loop = 0; this.newCourse(from); this.player.reset(); setPalette(from); this.setScene(from); this.ui.screen("title"); this.ui.boss(null); this.music.play("title"); this.snd.muffle(false); this.speed = 0; this.slow = 1; this.fever = this.boba = 0; }
+  // 出門前：先停在路邊看媽媽交代什麼，按了「出門」才開跑。只有每一趟的起點有劇情，從中間的關卡出發就直接跑
+  private trip: { from: number; loop: number; keep: boolean } | null = null;
+  open(from: number, loop = 0, keep = false): void {
+    const lines = from === TRIPS[0].first ? MOM_START : from === TRIPS[1].first ? MOM_START2 : null; if (!lines) { this.start(from, loop, keep); return; }
+    this.trip = { from, loop, keep }; this.state = "story"; this.loop = loop; this.newCourse(from); this.player.reset(); setPalette(from); this.setScene(from); this.ui.boss(null); this.speed = 0; this.slow = 1; this.fever = this.boba = 0; this.ui.story(lines, () => this.snd.ding());
+  }
+  depart(): void { const t = this.trip; if (this.state !== "story" || !t) return; this.trip = null; this.start(t.from, t.loop, t.keep); }
   // keep：上一趟的功德帶著走
   start(from: number, loop = 0, keep = false): void {
     this.loop = loop; this.from = from; this.newCourse(from); this.player.reset(); this.state = "run"; this.runT = 0; this.slow = 1;
     if (!keep) { this.score = this.fine = this.reports = this.nears = this.smashes = this.distRun = 0; this.meter = T.fever.start; }
     this.lives = T.lives; this.combo = 0; this.comboT = 0; this.shots = T.report.shots; this.fever = this.boba = this.autoCam = 0; this.charm = 0; this.stumbleAt = -99; this.speed = 2;
-    setPalette(from); this.setScene(from); this.ui.screen("run"); this.ui.boss(null); this.music.play("run", from); this.snd.muffle(false); this.snd.gong(); this.ui.chat(from === 0 ? MOM_START : from === TRIPS[1].first ? MOM_START2 : []); this.announce(from, 2600);
+    setPalette(from); this.setScene(from); this.ui.screen("run"); this.ui.boss(null); this.music.play("run", from); this.snd.muffle(false); this.snd.gong(); this.announce(from);
   }
-  private announce(c: number, tipDelay = 1800): void { const q = COURTS[c]; this.ui.card(q.no, q.name, q.line); if (q.tip && this.loop === 0) window.setTimeout(() => { if (this.state === "run" && this.court === c) this.ui.tip((TOUCH && q.touch) || q.tip!, 5200); }, tipDelay); }
+  private announce(c: number): void { const q = COURTS[c]; this.ui.card(q.no, q.name, q.line); if (q.tip && this.loop === 0) window.setTimeout(() => { if (this.state === "run" && this.court === c) this.ui.tip((TOUCH && q.touch) || q.tip!, 5200); }, T.intro.tip * 1000); }
 
   act(a: Action): void {
     if (this.state !== "run") return; const p = this.player, before = p.lane, did = p.act(a); if (!did) return;
@@ -123,7 +130,7 @@ export class Game {
   update(raw: number): void {
     if (this.state === "paused" || this.state === "verdict" || this.state === "ending") { if (this.state === "ending") { this.player.showcase(raw, true); this.world.update(this.course, this.dist, raw, 0); this.fx.update(raw, 0, this.player.x); } if (this.state === "verdict") this.fx.update(raw, 0, this.player.x); return; }
     this.slow += (1 - this.slow) * (1 - Math.exp(-raw * (this.state === "hit" ? 2.4 : T.slowmo.recover))); const dt = raw * this.slow; this.time += dt; this.zoom = Math.max(0, this.zoom - raw * 2.2);
-    if (this.state === "title") { this.player.showcase(dt, Math.floor(this.time / 4) % 2 === 0); this.world.update(this.course, 0, dt, 0); this.hz.update(0, dt, () => {}); this.fx.update(dt, 0, 0); return; }
+    if (this.state === "title" || this.state === "story") { this.player.showcase(dt, Math.floor(this.time / 4) % 2 === 0); this.world.update(this.course, 0, dt, 0); this.hz.update(0, dt, () => {}); this.fx.update(dt, 0, 0); return; }
     const p = this.player, running = this.state === "run"; this.runT += dt;
     // 速度：起跑加速、絆倒後恢復、衝刺倍率
     let want = running ? this.speedAt(this.court) * (this.fever > 0 ? T.fever.speed : 1) * (this.boba > 0 ? T.boba.speed : 1) : 0; if (this.state === "arrive") want = Math.max(0, Math.min(this.speed, (this.course.finishAt - this.dist) * 1.6 + 0.6));
@@ -207,7 +214,7 @@ export class Game {
   }
 
   private progress(dt: number): void {
-    const cs = this.course.courts; for (let c = this.court + 1; c <= this.course.trip.last; c++) if (cs[c] && this.dist > cs[c].start) { this.court = c; this.addScore(T.score.gate); targetPalette(c); this.setScene(c); this.music.play(this.fever > 0 ? "fever" : "run", c); this.snd.gong(); this.fx.shake = 0.5; this.announce(c); this.onDeath(-1, c); }
+    const cs = this.course.courts; for (let c = this.court + 1; c <= this.course.trip.last; c++) if (cs[c] && this.dist > cs[c].start) { this.court = c; this.addScore(T.score.gate); targetPalette(c); this.setScene(c); this.music.play(this.fever > 0 ? "fever" : "run", c); this.snd.gong(); this.fx.shake = 0.5; this.announce(c); if (T.healAt.includes(c) && this.lives < T.lives) { this.lives++; this.snd.item(); this.ui.pop("補一炷香", 0.5, 0.42, "good"); } this.onDeath(-1, c); }
     const b = this.boss, B = BOSSES[b.kind], p = this.player, last = this.course.trip.last;
     if (!this.bossDone && b.state === "off" && this.dist > this.course.bossAt - 20) { b.start(p.lane); this.ui.boss(b.hp, B.name, B.icon); this.tune(); this.ui.card(B.no, B.name, B.line); this.snd.horn(true, false); this.fx.shake = 1; }
     this.world.back = b.kind && b.state !== "off" ? 50 : 12; const open = b.kind === 1 && b.exposed > 0; if (open !== this.dumping) { this.dumping = open; this.ui.button(open); }
@@ -220,7 +227,7 @@ export class Game {
   }
   private dumping = false;
   // 第一趟走完 → 往下走第二趟；第二趟走完 → 從頭再來，更快
-  nextLoop(): void { if (this.course.trip === TRIPS[0]) this.start(TRIPS[1].first, this.loop, true); else this.start(0, this.loop + 1, true); }
+  nextLoop(): void { if (this.course.trip === TRIPS[0]) this.open(TRIPS[1].first, this.loop, true); else this.open(0, this.loop + 1, true); }
   private refreshHud(dt: number): void {
     const t = this.course.trip, count = t.last - t.first + 1, cs = this.course.courts[this.court], len = cs ? cs.end - cs.start : 1, pr = Math.min(1, (this.court - t.first + Math.max(0, Math.min(1, (this.dist - (cs?.start ?? 0)) / len))) / count);
     this.ui.hud({ score: this.score, fine: this.fine, lives: this.lives, mult: this.mult, combo: this.combo, shots: this.shots, meter: this.meter, fever: this.fever, court: this.court, step: this.court - t.first, count, progress: pr, loop: LOOP_NAME(this.loop && this.loop * 2 + tripOf(this.court)), locked: !!this.target || this.boss.exposed > 0 }, dt);

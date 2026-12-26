@@ -53,7 +53,7 @@ export class Course {
 
   private layCourt(c: number): void {
     const mix = COURT_MIX[c], look = LOOKS[c], T = this.trip, start = this.end, final = c === T.last;
-    const want = final ? T.finalLength : T.length, breaks = mix.crossings + mix.rails;
+    const want = T.time * this.speedAt(c) + (final ? TUNING.bossRoom : 0), breaks = mix.crossings + mix.rails;
     const streets = Math.max(4, Math.round((want - mix.crossings * CROSS - mix.rails * RAIL) / CHUNK));
     const cuts = new Map<number, SegType>(); for (let i = 1; i <= breaks; i++) cuts.set(Math.round((i * streets) / (breaks + 1)), i <= mix.rails ? "rail" : "cross");
     const cut: Segment[] = [];
@@ -64,7 +64,9 @@ export class Course {
     this.gates.push({ d: start, court: c });
     this.courts[c] = { start, end: this.end };
     if (final) this.bossAt = this.end - TUNING.bossRoom;
-    this.fill(c, mix, start + TUNING.gateClear * (c === this.from ? 1.4 : 0.8), (final ? this.bossAt : this.end) - TUNING.gateClear * 0.6, cut, final);
+    const read = TUNING.intro.read * this.speedAt(c); // 看關名的這一段沒有障礙，只有路權幣
+    for (const at of [0.5, 0.8]) for (let k = 0; k < 4; k++) this.add({ t: "coin", lane: this.safe, d: start + read * at + k * 1.5, y: 0 });
+    this.fill(c, mix, start + read, (final ? this.bossAt : this.end) - TUNING.gateClear * 0.6, cut, final);
   }
 
   private quiet = [0, 0, 0, 0]; // 每一道連續淨空了幾排
@@ -74,7 +76,7 @@ export class Course {
     const gap0 = Math.max(TUNING.rowGapTimeMin, T.gap - n * T.gapStep - this.loop * 0.05) * this.speedAt(c);
     const loopBoost = 1 + this.loop * 0.12, spice = T.spice + n * T.spiceStep;
     for (let d = a; d < b;) {
-      const ease = c === this.from && d < a + 60 ? 0.6 : 1; // 開頭先暖身
+      const ease = c === this.from && d < a + 60 ? 0.6 : d < a + TUNING.intro.time * this.speedAt(c) ? TUNING.intro.ease : 1; // 開頭先暖身
       const brk = cut.find((s) => d > s.start - 9 && d < s.start + s.len + 5);
       if (brk) { if (brk.type === "rail") this.rail(c, brk.start, cut.indexOf(brk)); else { this.crossing(c, mix, brk.start); this.open = [0, 1, 2, 3]; } d = brk.start + brk.len + 9; continue; }
       const prev = this.safe;
@@ -111,12 +113,13 @@ export class Course {
       }
       // 不只活路：上一排能站人的每一道，這一排都要有一步以內的出口，沒有就先收門、再抽掉正面那個障礙
       const doorOn = (l: number): number => row.findIndex((q, i) => q?.t === "static" && q.door !== 0 && i + q.door === l);
-      const pass = (l: number): boolean => {
-        const q = row[l]; if (l < 0 || l > 3 || doorOn(l) >= 0) return false; if (!q) return true; if (q.t === "wide") return this.caps.slide;
+      const clear = (l: number): boolean => {
+        const q = row[l]; if (!q) return true; if (q.t === "wide") return this.caps.slide;
         return ((q.kind === "low" || q.kind === "pit") && this.caps.jump) || (q.kind === "high" && this.caps.slide);
       };
+      const pass = (l: number): boolean => l >= 0 && l < 4 && doorOn(l) < 0 && clear(l);
       for (const l of this.open) if (!pass(l - 1) && !pass(l) && !pass(l + 1)) { const g = row[doorOn(l)]; if (g?.t === "static") g.door = 0; if (!pass(l)) { const q = row[l]; for (let k = 0; k < 4; k++) if (row[k] === q) row[k] = null; } }
-      this.open = [0, 1, 2, 3].filter(pass);
+      this.open = [0, 1, 2, 3].filter(clear); // 門邊那條也算站得了人：貨車和廂型車其實不開門，人可能真的在那裡
       // 活路上也不能太無聊：偶爾要跳、要滑
       let coinY = 0, extra: Cell = null;
       if (mix.statics.includes(s) && prev === s && (this.quiet[s] > 0 || chance(spice * ease))) {

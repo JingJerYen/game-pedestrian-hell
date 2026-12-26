@@ -52,14 +52,14 @@ async function boot(): Promise<void> {
 
   ui.char = CHARS[save.char] ? save.char : "boy"; ui.maxCourt = Math.min(COURTS.length - 1, save.court);
   const home = (): void => { snd.suspend(false); ui.from = Math.min(ui.from, ui.maxCourt); ui.menu(save.best); game.title(ui.from); };
-  const start = (): void => { snd.unlock(); save.char = ui.char; persist(); game.player.setChar(ui.char); game.start(ui.from); };
+  const start = (): void => { if (game.state !== "title") return; snd.unlock(); save.char = ui.char; persist(); game.player.setChar(ui.char); game.open(ui.from); };
   const mute = (): void => { save.muted = !save.muted; snd.unlock(); snd.setMuted(save.muted); ui.muted(save.muted); persist(); };
   const pause = (): void => { game.pause(game.state === "run"); };
   const share = (): void => { if (game.last) { ui.shareLabel("製作中…"); void shareVerdict(game.last).then((t) => ui.shareLabel(t)); } };
-  ui.bind({ start, again: () => game.again(), home, share, resume: () => game.pause(false), pause, report: () => game.report(), fever: () => game.feverGo(), mute, charChanged: (id) => game.player.setChar(id), loop: () => game.nextLoop(), tap: () => { snd.unlock(); snd.ui(); } });
-  const confirm = (): void => { if (game.state === "title") start(); else if (game.state === "verdict") game.again(); else if (game.state === "paused") game.pause(false); };
+  ui.bind({ start, again: () => game.again(), home, share, resume: () => game.pause(false), pause, report: () => game.report(), fever: () => game.feverGo(), mute, charChanged: (id) => game.player.setChar(id), loop: () => game.nextLoop(), depart: () => game.depart(), tap: () => { snd.unlock(); snd.ui(); } });
+  const confirm = (): void => { if (game.state === "title") start(); else if (game.state === "story") game.depart(); else if (game.state === "verdict") game.again(); else if (game.state === "paused") game.pause(false); };
   let debug = params.has("debug");
-  bindInput({ action: (a) => { if (game.state === "title" && (a === "left" || a === "right")) ui.nav(a === "left" ? -1 : 1); else game.act(a); }, report: () => { if (game.state === "title") return; if (game.state === "run") game.report(); }, fever: () => game.feverGo(), confirm, pause, mute, debug: () => { debug = !debug; } });
+  bindInput({ action: (a) => { if (game.state === "title" && (a === "left" || a === "right")) ui.nav(a === "left" ? -1 : 1); else game.act(a); }, report: () => { if (game.state === "story") game.depart(); else if (game.state === "run") game.report(); }, fever: () => game.feverGo(), confirm, pause, mute, debug: () => { debug = !debug; } });
   addEventListener("pointerdown", () => snd.unlock(), { passive: true }); addEventListener("keydown", () => snd.unlock());
   document.addEventListener("visibilitychange", () => { if (document.hidden && game.state === "run") game.pause(true); });
 
@@ -68,18 +68,18 @@ async function boot(): Promise<void> {
   addEventListener("resize", resize); resize();
 
   // ── 鏡頭 ──
-  const look = new THREE.Vector3(), pos = new THREE.Vector3(), lk = new THREE.Vector3(); let cx = 0, cv = 0, front = 1;
+  const look = new THREE.Vector3(), pos = new THREE.Vector3(), lk = new THREE.Vector3(); let cx = 0, cv = 0, front = 1, phone = 0; // front：1＝從前面拍主角。phone：1＝把主角讓到旁邊，另一邊放媽媽的手機
   const camera = (dt: number): void => {
-    const C = T.camera, q = portrait ? C.portrait : C, p = game.player, showing = game.state === "title" || game.state === "ending" ? 1 : 0;
-    const end = game.state === "ending"; front += (showing - front) * (1 - Math.exp(-dt * 3.2)); { const w = 2 / C.smooth, e = cx - p.x * q.follow, k = (cv + w * e) * dt, d = Math.exp(-w * dt); cv = (cv - w * k) * d; cx = p.x * q.follow + (e + k) * d; } // 跟主角同一種彈簧：慢慢起步、慢慢停
+    const C = T.camera, q = portrait ? C.portrait : C, p = game.player, end = game.state === "ending" || game.state === "story", showing = game.state === "title" || end ? 1 : 0;
+    if (showing) phone += ((end ? 1 : 0) - phone) * (front < 0.05 ? 1 : 1 - Math.exp(-dt * 5)); front += (showing - front) * (1 - Math.exp(-dt * 3.2)); { const w = 2 / C.smooth, e = cx - p.x * q.follow, k = (cv + w * e) * dt, d = Math.exp(-w * dt); cv = (cv - w * k) * d; cx = p.x * q.follow + (e + k) * d; } // 跟主角同一種彈簧：慢慢起步、慢慢停
     const g = p.giant, sh = fx.shake * 0.16, st = U.uTime.value, sx = Math.sin(st * 61) * 0.5 * sh, sy = Math.sin(st * 47 + 1) * 0.5 * sh; // 用波形晃，不用亂數抖
     pos.set(cx + sx, q.height + g * T.fever.camUp + sy, q.distance + g * T.fever.camBack - game.zoom * 0.8); lk.set(cx * 0.92, C.lookHeight + g * 0.6, -q.lookAhead);
     if (front > 0.002) { // 標題與結局：鏡頭繞到側前方拍主角
-      const f = front * front * (3 - 2 * front); const tp = end ? (portrait ? [p.x + 0.9, 2.0, 6.6] : [p.x + 1.4, 1.9, 5.2]) : portrait ? [p.x + 0.35, 1.7, 6.4] : [p.x - 1.0, 1.55, 4.7], tl = end ? (portrait ? [p.x - 0.4, 0.1, -4] : [p.x + 0.6, 1.5, -4]) : portrait ? [p.x, 1.5, -4] : [p.x - 1.55, 1.75, -4];
-      pos.lerp(v.set(tp[0], tp[1], tp[2]), f); lk.lerp(look.set(tl[0], tl[1], tl[2]), f);
+      const f = front * front * (3 - 2 * front); const tp = portrait ? [0.35, 1.7, 6.4] : [-1.0, 1.55, 4.7], tl = portrait ? [0, 1.5] : [-1.55, 1.75], ep = portrait ? [0.9, 2.0, 6.6] : [1.4, 1.9, 5.2], el = portrait ? [-0.4, 0.1] : [0.6, 1.5], m = (a: number, b: number): number => a + (b - a) * phone;
+      pos.lerp(v.set(p.x + m(tp[0], ep[0]), m(tp[1], ep[1]), m(tp[2], ep[2])), f); lk.lerp(look.set(p.x + m(tl[0], el[0]), m(tl[1], el[1]), -4), f);
     }
     cam.position.copy(pos); cam.lookAt(lk); const fov = q.fov + Math.max(0, game.speed - 9) * C.fovSpeed * (1 - front) + game.zoom * 9; cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 6)); cam.updateProjectionMatrix();
-    p.rig.root.rotation.y = p.fly ? p.rig.root.rotation.y : showing ? Math.PI - (portrait ? 0 : 0.35) : p.yaw;
+    p.rig.root.rotation.y = p.fly ? p.rig.root.rotation.y : p.yaw + (Math.PI - (portrait ? 0 : 0.35) - p.yaw) * (showing || front > 0.01 ? front * front * (3 - 2 * front) : 0); // 出門時轉身再跑
     const pitch = Math.atan2(pos.y - lk.y, pos.z - lk.z), tf = Math.tan((cam.fov * Math.PI) / 360); sky.update(cam.aspect, 0.5 + 0.5 * (Math.tan(pitch - 0.075) / tf), U.uBend.value.x);
   };
 

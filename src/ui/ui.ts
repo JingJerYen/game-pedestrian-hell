@@ -14,9 +14,9 @@ export class Ui {
   private readonly pops: HTMLElement[] = []; private popI = 0; private cardTimer = 0; private tipTimer = 0; private cache: Record<string, string> = {}; private sigT = 0;
   char = "boy"; from = 0; maxCourt = 0; private readonly ids = Object.keys(CHARS);
   constructor() { for (let i = 0; i < 14; i++) { const d = document.createElement("div"); d.className = "pop"; d.style.display = "none"; d.addEventListener("animationend", () => (d.style.display = "none")); $("pops").append(d); this.pops.push(d); } this.drawDrops(); }
-  bind(h: { start(): void; again(): void; home(): void; share(): void; resume(): void; pause(): void; report(): void; fever(): void; mute(): void; charChanged(id: string): void; loop(): void; tap(): void }): void {
+  bind(h: { start(): void; again(): void; home(): void; share(): void; resume(): void; pause(): void; report(): void; fever(): void; mute(): void; charChanged(id: string): void; loop(): void; depart(): void; tap(): void }): void {
     const click = (id: string, f: () => void): void => $(id).addEventListener("click", () => { h.tap(); f(); $(id).blur(); });
-    click("go", h.start); click("v-again", h.again); click("v-home", h.home); click("v-share", h.share); click("p-go", h.resume); click("p-home", h.home); click("btn-pause", h.pause); click("sound", h.mute); click("e-go", h.loop);
+    click("go", h.start); click("v-again", h.again); click("v-home", h.home); click("v-share", h.share); click("p-go", h.resume); click("p-home", h.home); click("btn-pause", h.pause); click("sound", h.mute); click("e-go", h.loop); click("s-go", h.depart); $("card").style.setProperty("--card-time", `${TUNING.intro.card}s`);
     // 檢舉鈕和小綠人鈕歸 input.ts 管：手指可能是要從那裡開始滑
     const ch = (d: number): void => { this.char = this.ids[(this.ids.indexOf(this.char) + d + this.ids.length) % this.ids.length]; this.menu(); h.charChanged(this.char); }; click("c-prev", () => ch(-1)); click("c-next", () => ch(1));
     const fr = (d: number): void => { this.from = (this.from + d + this.maxCourt + 1) % (this.maxCourt + 1); this.menu(); }; click("f-prev", () => fr(-1)); click("f-next", () => fr(1));
@@ -27,7 +27,7 @@ export class Ui {
   menu(best = -1): void {
     const t = CHAR_TEXT[this.char]; $("c-name").textContent = t.name; $("c-tag").textContent = t.tag; $("c-desc").textContent = t.desc; on($("from"), "hidden", this.maxCourt === 0); $("f-name").textContent = `從${COURTS[this.from].no}　${COURTS[this.from].name}出發`; if (best >= 0) $("t-best").textContent = best > 0 ? `最高功德 ${best.toLocaleString()}` : "";
   }
-  screen(s: "title" | "run" | "verdict" | "ending" | "paused"): void { on($("title"), "hidden", s !== "title"); on($("verdict"), "hidden", s !== "verdict"); on($("ending"), "hidden", s !== "ending"); on($("paused"), "hidden", s !== "paused"); on($("hud"), "hidden", s === "title" || s === "ending" || s === "verdict"); if (s !== "run" && s !== "paused") { on($("speed"), "on", false); this.chat([]); on($("tip"), "show", false); on($("card"), "show", false); this.rear(null); } }
+  screen(s: "title" | "story" | "run" | "verdict" | "ending" | "paused"): void { on($("title"), "hidden", s !== "title"); on($("verdict"), "hidden", s !== "verdict"); on($("ending"), "hidden", s !== "ending"); on($("story"), "hidden", s !== "story"); on($("paused"), "hidden", s !== "paused"); on($("hud"), "hidden", s === "title" || s === "story" || s === "ending" || s === "verdict"); if (s !== "run" && s !== "paused") { on($("speed"), "on", false); on($("tip"), "show", false); on($("card"), "show", false); this.rear(null); } }
 
   private text(id: string, v: string): boolean { if (this.cache[id] === v) return false; this.cache[id] = v; $(id).textContent = v; return true; }
   hud(d: { score: number; fine: number; lives: number; mult: number; combo: number; shots: number; meter: number; fever: number; court: number; step: number; count: number; progress: number; loop: string; locked: boolean }, dt: number): void {
@@ -40,15 +40,8 @@ export class Ui {
   }
   boss(hp: number | null, name = "", icon = ""): void { if (name) { $("boss-name").textContent = name; for (const e of this.hp) e.dataset.k = icon; } on($("boss-hp"), "hidden", hp === null); if (hp !== null) this.hp.forEach((e, i) => on(e, "x", i >= hp)); }
   pop(text: string, x: number, y: number, kind: PopKind = ""): void { const e = this.pops[this.popI]; this.popI = (this.popI + 1) % this.pops.length; e.className = ""; void e.offsetWidth; e.textContent = text; e.style.display = ""; e.style.left = `${Math.max(12, Math.min(88, x * 100))}%`; e.style.top = `${Math.max(16, Math.min(88, y * 100))}%`; e.style.setProperty("--r", `${(Math.random() - 0.5) * 16}deg`); e.className = `pop ${kind}`; }
-  card(no: string, name: string, line: string): void { const e = $("card"); (e.querySelector(".no") as HTMLElement).textContent = no; (e.querySelector(".name") as HTMLElement).textContent = name; (e.querySelector(".line") as HTMLElement).textContent = line; on(e, "show", false); void e.offsetWidth; on(e, "show", true); clearTimeout(this.cardTimer); this.cardTimer = window.setTimeout(() => on(e, "show", false), 2750); }
+  card(no: string, name: string, line: string): void { const e = $("card"); (e.querySelector(".no") as HTMLElement).textContent = no; (e.querySelector(".name") as HTMLElement).textContent = name; (e.querySelector(".line") as HTMLElement).textContent = line; on(e, "show", false); void e.offsetWidth; on(e, "show", true); clearTimeout(this.cardTimer); this.cardTimer = window.setTimeout(() => on(e, "show", false), TUNING.intro.card * 1000 + 50); }
   tip(t: string, ms = 4200): void { $("tip").textContent = t; on($("tip"), "show", true); clearTimeout(this.tipTimer); this.tipTimer = window.setTimeout(() => on($("tip"), "show", false), ms); }
-  private chatTimers: number[] = [];
-  // delay：等殿名大字卡退場再跳出來，才不會疊在一起
-  chat(lines: string[], delay = 2800, gap = 850, hold = 2200): void {
-    const box = $("chat"); box.innerHTML = ""; this.chatTimers.forEach(clearTimeout);
-    this.chatTimers = lines.map((l, i) => window.setTimeout(() => { const b = document.createElement("div"); b.className = "bubble"; b.textContent = l; box.append(b); }, delay + i * gap));
-    this.chatTimers.push(window.setTimeout(() => (box.innerHTML = ""), delay + lines.length * gap + hold));
-  }
   rear(x: number | null): void { on($("rear"), "hidden", x === null); if (x !== null) $("rear").style.left = `${x * 100}%`; }
   speed(on1: boolean, green: boolean): void { on($("speed"), "on", on1); on($("speed"), "green", green); }
   flash(kind: "" | "snap" | "red" = ""): void { const e = $("flash"); e.className = ""; void e.offsetWidth; e.className = `go ${kind}`; }
@@ -77,5 +70,12 @@ export class Ui {
     $("v-stats").innerHTML = ""; for (const [k, v] of d.stats) { const e = document.createElement("div"), s = document.createElement("small"), b = document.createElement("b"); s.textContent = k; b.textContent = v; e.append(s, b); $("v-stats").append(e); }
     $("v-score").textContent = d.score.toLocaleString(); on($("v-new"), "hidden", !d.record); $("v-stamp").textContent = d.stamp; this.shareLabel("分享聯單"); const p = document.querySelector<HTMLElement>(".paper")!; p.style.animation = "none"; void p.offsetWidth; p.style.animation = ""; this.screen("verdict");
   }
-  ending(me: string, lines: string[], ding: () => void): void { this.screen("ending"); const box = $("e-chat"); box.innerHTML = ""; const add = (t: string, me: boolean): void => { const b = document.createElement("div"); b.className = me ? "bubble me" : "bubble"; b.textContent = t; box.append(b); ding(); }; add(me, true); lines.forEach((l, i) => window.setTimeout(() => add(l, false), 1100 * (i + 1))); on($("e-go"), "hidden", true); window.setTimeout(() => on($("e-go"), "hidden", false), 1100 * (lines.length + 1)); }
+  // 媽媽的手機：訊息一則一則跳出來，全部到齊後呼叫 done
+  private phoneTimers: number[] = [];
+  private phone(id: string, msgs: { t: string; me?: boolean }[], first: number, gap: number, ding: () => void, done?: () => void): void {
+    const box = $(id); box.innerHTML = ""; this.phoneTimers.forEach(clearTimeout); this.phoneTimers = msgs.map((m, i) => window.setTimeout(() => { const b = document.createElement("div"); b.className = m.me ? "bubble me" : "bubble"; b.textContent = m.t; box.append(b); ding(); }, first + gap * i));
+    if (done) this.phoneTimers.push(window.setTimeout(done, first + gap * msgs.length));
+  }
+  story(lines: string[], ding: () => void): void { this.screen("story"); this.phone("s-chat", lines.map((t) => ({ t })), 450, 800, ding); }
+  ending(me: string, lines: string[], ding: () => void): void { this.screen("ending"); on($("e-go"), "hidden", true); this.phone("e-chat", [{ t: me, me: true }, ...lines.map((t) => ({ t }))], 0, 1100, ding, () => on($("e-go"), "hidden", false)); }
 }
