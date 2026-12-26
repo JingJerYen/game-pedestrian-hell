@@ -61,11 +61,13 @@ export const TUNING = {
     shots: 3, recharge: 1.9, range: 30, perfectRange: 11,
     towTime: 0.75, missPenalty: 0.6,
     fines: { park: 1200, scooter: 600, yield: 6000, boss: 9000 }, // 新臺幣
-    meter: 16, meterPerfect: 26,
+    meter: 4, meterPerfect: 6.5,
   },
 
   // ── 路權覺醒（變成巨大小綠人）──
-  fever: { need: 100, coin: 2.2, near: 5, time: 7.5, scale: 2.0, speed: 1.35, camUp: 2.3, camBack: 2.4 },
+  // 集到 need 才能變身，目標是大約兩關一次；想更常變身就把下面幾個加分調大
+  // start：出門時先給的（讓第一次早點來）；coin 撿幣、near 貼身閃過、boss 打中魔王、bless 鑽神轎；stumble 絆倒扣多少。檢舉給多少在上面的 report
+  fever: { need: 100, start: 35, coin: 0.55, near: 2.5, boss: 10, bless: 8, stumble: 6, time: 7.5, scale: 2.0, speed: 1.35, camUp: 2.3, camBack: 2.4 },
   boba: { time: 3.2, speed: 1.7 }, // 珍奶衝刺
   pickupEvery: 95, // 平均幾公尺一個道具
 

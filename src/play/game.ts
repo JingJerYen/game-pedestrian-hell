@@ -46,7 +46,7 @@ export class Game {
   // keep：上一趟的功德帶著走
   start(from: number, loop = 0, keep = false): void {
     this.loop = loop; this.from = from; this.newCourse(from); this.player.reset(); this.state = "run"; this.runT = 0; this.slow = 1;
-    if (!keep) { this.score = this.fine = this.reports = this.nears = this.smashes = this.distRun = 0; this.meter = 0; }
+    if (!keep) { this.score = this.fine = this.reports = this.nears = this.smashes = this.distRun = 0; this.meter = T.fever.start; }
     this.lives = T.lives; this.combo = 0; this.comboT = 0; this.shots = T.report.shots; this.fever = this.boba = this.autoCam = 0; this.charm = 0; this.stumbleAt = -99; this.speed = 2;
     setPalette(from); this.setScene(from); this.ui.screen("run"); this.ui.boss(null); this.music.play("run", from); this.snd.muffle(false); this.snd.gong(); this.ui.chat(from === 0 ? MOM_START : from === TRIPS[1].first ? MOM_START2 : []); this.announce(from, 2600);
   }
@@ -73,7 +73,7 @@ export class Game {
     if (this.shots < 1) { this.snd.shutter(false); this.ui.pop("記憶卡滿了", 0.8, 0.72, "small"); this.missT = 0.25; return; }
     this.shots -= 1; this.ui.flash("snap");
     if (this.boss.exposed > 0) {
-      this.snd.shutter(true); this.snd.stamp(true); const why = TICKETS.boss[T.boss.hp - this.boss.hp], dead = this.boss.hit(ZERO); this.fine += T.report.fines.boss; this.score += T.report.fines.boss / 6; this.reports++; this.addCombo(2); this.fx.shake = 1; this.ui.boss(this.boss.hp); this.ui.pop(dead ? "吊銷駕照！" : `${why} $9,000`, 0.5, 0.32, "big"); this.fx.burst(this.boss.root.position.x, 4, -20, CONFETTI, 30, 12, 0.5); this.snd.crash(); this.addMeter(24);
+      this.snd.shutter(true); this.snd.stamp(true); const why = TICKETS.boss[T.boss.hp - this.boss.hp], dead = this.boss.hit(ZERO); this.fine += T.report.fines.boss; this.score += T.report.fines.boss / 6; this.reports++; this.addCombo(2); this.fx.shake = 1; this.ui.boss(this.boss.hp); this.ui.pop(dead ? "吊銷駕照！" : `${why} $9,000`, 0.5, 0.32, "big"); this.fx.burst(this.boss.root.position.x, 4, -20, CONFETTI, 30, 12, 0.5); this.snd.crash(); this.addMeter(T.fever.boss);
       if (dead) { this.snd.tow(); this.slow = 0.35; } return;
     }
     const h = this.target ?? this.findTarget();
@@ -84,7 +84,7 @@ export class Game {
   private dump(): void {
     const b = this.boss, p = this.player; if (b.state !== "fight") return;
     if (b.exposed <= 0) { this.missT = 0.4; this.ui.pop(ELEMENTS.dumpLate, 0.5, 0.42, "bad"); return; }
-    const word = ELEMENTS.dump[b.maxHp - b.hp], done = b.hit(new THREE.Vector3(p.x, 1.2, -0.4)); p.bags = b.hp; this.snd.toss(); this.reports++; this.addCombo(2); this.score += T.garbage.score; this.addMeter(24); this.fx.shake = 0.8; this.ui.boss(b.hp); this.ui.pop(word, 0.5, 0.32, "big"); this.fx.burst(b.root.position.x, 2, -9, [0x3aa0e0, 0xff8fb8, 0x2fae5a, 0xffffff], 26, 9, 0.4); if (done) this.slow = 0.35;
+    const word = ELEMENTS.dump[b.maxHp - b.hp], done = b.hit(new THREE.Vector3(p.x, 1.2, -0.4)); p.bags = b.hp; this.snd.toss(); this.reports++; this.addCombo(2); this.score += T.garbage.score; this.addMeter(T.fever.boss); this.fx.shake = 0.8; this.ui.boss(b.hp); this.ui.pop(word, 0.5, 0.32, "big"); this.fx.burst(b.root.position.x, 2, -9, [0x3aa0e0, 0xff8fb8, 0x2fae5a, 0xffffff], 26, 9, 0.4); if (done) this.slow = 0.35;
   }
   private doReport(h: Hazard): void {
     const d = Math.abs(h.root.position.z), perfect = d < T.report.perfectRange, kind = h.fine!, amt = Math.round(T.report.fines[kind] * this.player.stat.fine) * (perfect ? 2 : 1);
@@ -102,7 +102,7 @@ export class Game {
   private stumble(h: Hazard | null): void {
     const p = this.player; if (p.invincible > 0 || this.fever > 0 || this.boba > 0) return;
     if (this.time - this.stumbleAt < T.stumbleWindow) { this.hit("trip", h); return; }
-    this.stumbleAt = this.time; p.stumbleT = T.stumbleTime; p.invincible = 0.9; this.speed *= T.stumbleSpeed; this.combo = 0; this.meter = Math.max(0, this.meter - 12); this.fx.shake = 0.45; this.snd.stumble(); this.pop(h?.flat ? ELEMENTS.pit : pick(STUMBLE), p.x, 2.3, 0, "bad"); this.fx.burst(p.x, 0.6, -0.4, h?.flat ? WATER : [0xfff6e0, 0xffd21f], h?.flat ? 20 : 8, h?.flat ? 7 : 4, 0.18);
+    this.stumbleAt = this.time; p.stumbleT = T.stumbleTime; p.invincible = 0.9; this.speed *= T.stumbleSpeed; this.combo = 0; this.meter = Math.max(0, this.meter - T.fever.stumble); this.fx.shake = 0.45; this.snd.stumble(); this.pop(h?.flat ? ELEMENTS.pit : pick(STUMBLE), p.x, 2.3, 0, "bad"); this.fx.burst(p.x, 0.6, -0.4, h?.flat ? WATER : [0xfff6e0, 0xffd21f], h?.flat ? 20 : 8, h?.flat ? 7 : 4, 0.18);
   }
   private hit(kind: DeathKind, h: Hazard | null): void {
     const p = this.player; if (p.invincible > 0) return;
@@ -187,7 +187,7 @@ export class Game {
       // 經過的那一刻：剛剛還在它的道上＝閃過；跳過／滑過也算
       if (!h.passed && this.dist > h.d0 + (h.k === 0 ? h.hl : 0)) {
         h.passed = true; const dodge = h.lanes.includes(p.lastLane) && !h.lanes.includes(p.lane) && this.nowSince(p.leftAt) < 0.55;
-        if (h.model === "sedan" && h.lanes.includes(p.lane) && p.sliding) { this.addCombo(2); this.addScore(T.sedanBless); this.addMeter(18); this.snd.item(); this.snd.gong(); this.ui.pop(ELEMENTS.bless, 0.5, 0.36, "good"); this.fx.burst(p.x, 0.8, 0, SPARK, 20, 6, 0.22); }
+        if (h.model === "sedan" && h.lanes.includes(p.lane) && p.sliding) { this.addCombo(2); this.addScore(T.sedanBless); this.addMeter(T.fever.bless); this.snd.item(); this.snd.gong(); this.ui.pop(ELEMENTS.bless, 0.5, 0.36, "good"); this.fx.burst(p.x, 0.8, 0, SPARK, 20, 6, 0.22); }
         else if (h.death && dodge) { this.nears++; this.addCombo(1); this.addScore(T.score.near); this.addMeter(T.fever.near); this.snd.near(); this.pop(pick(NEAR), p.x, 2.6, 0, "near"); this.slow = Math.min(this.slow, 0.55); this.fx.shake = Math.max(this.fx.shake, 0.3); }
         else if (!h.death && h.lanes.includes(p.lane) && dx < 0.8) { this.addCombo(1); this.addScore(8); }
       }
