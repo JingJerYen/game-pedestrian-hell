@@ -6,6 +6,12 @@
     <meta name="theme-color" content="#1c1420" />
     <meta name="description" content="媽媽叫你去巷口買醬油，五分鐘就回來。台灣行人的人間十殿。" />
     <title>行人地獄</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/pwa/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="行人地獄" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%231c1420'/><g stroke='%232dff9b' stroke-width='3.4' stroke-linecap='round' fill='none'><path d='M16 12v7l-5 8M16 19l6 7M16 13l-6 5M16 13l6 4'/></g><circle cx='17' cy='7' r='3.4' fill='%232dff9b'/></svg>" />
   </head>
   <body>
@@ -36,6 +42,7 @@
 
     <section id="title" class="screen">
       <canvas id="logo" width="1500" height="980"></canvas>
+      <button id="install" type="button"></button>
       <div class="panel" id="menu">
         <div class="who"><button id="c-prev" type="button" aria-label="上一個">◀</button><div><small>今天誰出門？</small><b id="c-name"></b><em id="c-tag"></em></div><button id="c-next" type="button" aria-label="下一個">▶</button></div>
         <p id="c-desc"></p>
@@ -63,6 +70,8 @@
     </section>
 
     <section id="paused" class="screen hidden"><h2>暫停</h2><p>車不會停，但你可以。</p><div class="p-btns panel"><button id="p-go" type="button">繼續走</button><button id="p-home" type="button">回標題</button></div></section>
+
+    <dialog id="howto" class="panel"><h2 id="howto-title"></h2><ol id="howto-steps"></ol><button id="howto-ok" type="button">知道了</button></dialog>
 
     <button id="sound" type="button" aria-label="音效開關">♪</button>
     <pre id="debug" class="hidden"></pre>

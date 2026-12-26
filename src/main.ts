@@ -12,6 +12,7 @@ import { Game } from "./play/game";
 import { bindInput } from "./play/input";
 import { World } from "./play/world";
 import { CHARS, TUNING as T } from "./tuning";
+import { setupInstall } from "./ui/install";
 import { challenge, shareVerdict } from "./ui/share";
 import { Ui } from "./ui/ui";
 
@@ -23,6 +24,7 @@ try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) ?? "{}")); } catc
 const persist = (): void => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
 
 const ui = new Ui();
+setupInstall((t) => ui.tip(t, 5000)); // 要早於 boot：瀏覽器的「可以安裝」事件只會送一次
 const params = new URLSearchParams(location.search);
 const nextFrame = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 

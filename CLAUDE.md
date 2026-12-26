@@ -37,7 +37,10 @@
 | **`src/art/`** | **畫東西**：`signs`（招牌）、`fronts`（店面）、`buildings`（街屋與路口）、`ground`（路面）、`vehicles`、`props`（路障）、`characters`（人物與動作）、`library`（開機時一次建好） |
 | **`src/gfx/`** | **畫風**：`toon`（材質）、`sculpt`（用程式捏模型的工具）、`atlas`（圖集與字）、`palettes`（十殿配色）、`sky`、`halo`（主角白邊）、`fonts` |
 | **`src/audio/`** | `synth`（音效，全部合成）、`music`（配樂） |
-| **`src/ui/`** | `ui`（HUD、字卡、標題、聯單、結局）、`logo`、`share`（分享圖與 `?challenge=`）、`style.css`；版面在 index.html |
+| **`src/ui/`** | `ui`（HUD、字卡、標題、聯單、結局）、`logo`、`share`（分享圖與 `?challenge=`）、`install`（安裝按鈕：能直接裝就跳視窗，不能就教玩家按哪裡）、`style.css`；版面在 index.html |
+| `src/sw.js` | 離線用的背景程式。檔案清單和版本號由 `vite.config.ts` 在 build 時填入，只有正式版會啟用 |
+| `public/manifest.webmanifest` | 安裝後的名稱、圖示、視窗樣式 |
+| `scripts/icons.mjs` | 產生 `public/pwa/icon-*.png` |
 | `scripts/fonts.py` | 把六套開源字型裁到只剩遊戲用到的字 |
 
 ## 與使用者合作方式

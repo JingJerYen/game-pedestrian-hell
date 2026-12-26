@@ -125,3 +125,17 @@ export const ELECTION = [
   { name: "陳添丁", no: "1", line: "騎樓整平 從明年開始" },
 ];
 export const PLATES = ["BOS-5888", "NO-4-讓", "777-GO", "AAA-168", "我-趕-時間", "不-0000"];
+
+// ── 安裝到電腦／手機 ──
+export type InstallWay = "ios" | "android" | "mac" | "desktop" | "firefox" | "inapp";
+export const INSTALL: { computer: string; phone: string; done: string; how: Record<InstallWay, { title: string; steps: string[] }> } = {
+  computer: "安裝到電腦", phone: "安裝到手機", done: "裝好了，沒網路也能被撞",
+  how: {
+    ios: { title: "裝到主畫面", steps: ["按瀏覽器的「分享」鈕（方框加向上箭頭，有時收在「⋯」裡）", "往下找「加入主畫面」", "按「加入」"] },
+    android: { title: "裝到手機", steps: ["打開瀏覽器右上角的選單", "選「安裝應用程式」或「加到主畫面」", "已經裝過的話，桌面上就有"] },
+    mac: { title: "裝到 Mac", steps: ["按螢幕最上面選單的「檔案」", "選「加入 Dock」", "按「加入」"] },
+    desktop: { title: "裝到電腦", steps: ["看網址列右邊，有螢幕加箭頭的圖示就按它", "沒有的話，打開右上角選單找「安裝」", "已經裝過的話，從桌面或開始選單打開"] },
+    firefox: { title: "換個瀏覽器裝", steps: ["用 Chrome 或 Edge 打開這個網址", "再按一次「安裝到電腦」"] },
+    inapp: { title: "這裡不能裝", steps: ["按選單，選「用瀏覽器開啟」", "在瀏覽器裡再按一次安裝"] },
+  },
+};
