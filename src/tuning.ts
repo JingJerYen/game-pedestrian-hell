@@ -74,9 +74,9 @@ export const TUNING = {
   },
 
   // ── 路權覺醒（變成巨大小綠人）──
-  // 集到 need 才能變身，目標是大約一分鐘一次；想更常變身就把下面幾個加分調大
+  // 集到 need 才能變身，目標是一趟 2～3 次（兩分半到三分鐘一次）；想更少就把 need 調大、想更常就調小
   // start：出門時先給的（讓第一次早點來）；coin 撿幣、near 貼身閃過、boss 打中魔王、bless 鑽神轎；stumble 絆倒扣多少。檢舉給多少在上面的 report
-  fever: { need: 100, start: 35, coin: 0.55, near: 2.5, boss: 10, bless: 8, stumble: 6, time: 7.5, scale: 2.0, speed: 1.35, camUp: 2.3, camBack: 2.4 },
+  fever: { need: 230, start: 60, coin: 0.55, near: 2.5, boss: 10, bless: 8, stumble: 6, time: 7.5, scale: 2.0, speed: 1.35, camUp: 2.3, camBack: 2.4 },
   boba: { time: 3.2, speed: 1.7 }, // 珍奶衝刺
   // ── 道具 ──
   pickupEvery: 300, charmShare: 0.6, // 保命的（平安符、線香）：平均幾公尺一個、平安符佔幾成
